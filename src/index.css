@@ -6,12 +6,22 @@
     --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-sans: 'DM Sans', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    color-scheme: light;
+  }
+
+  .dark {
+    color-scheme: dark;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #0b0d11;
-    color: #f1f5f9;
+    background-color: #fafafa;
+    color: #18181b;
+  }
+
+  .dark body {
+    background-color: #0b0c0e;
+    color: #f4f4f5;
   }
 
   h1, h2, h3, .font-display {
@@ -25,21 +35,29 @@
   }
 }
 
-/* Custom sleek studio scrollbars */
+/* Minimalist scrollbars synced to Light & Dark theme */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0b0d11;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #262b38;
+  background: #d4d4d8;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #374151;
+  background: #a1a1aa;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #27272a;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
 }

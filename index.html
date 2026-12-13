@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>KomaEdit — AMV Studio &amp; Project Workspace</title>
+    <title>KomaEdit — Minimalist AMV Studio</title>
     <meta
       name="description"
-      content="Browser-based AMV video editor with cloud sync, version history, offline storage, proxy generation, and media management."
+      content="Precision browser-based AMV video editor with multi-track timeline, beat sync, keyframes, LUT grading, and cloud sync."
     />
-    <meta property="og:title" content="KomaEdit — AMV Studio &amp; Project Workspace" />
+    <meta property="og:title" content="KomaEdit — Minimalist AMV Studio" />
     <meta
       property="og:description"
-      content="Browser-based AMV video editor with cloud sync, version history, offline storage, proxy generation, and media management."
+      content="Precision browser-based AMV video editor with multi-track timeline, beat sync, keyframes, LUT grading, and cloud sync."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -21,8 +21,18 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
+    <script>
+      try {
+        var savedTheme = localStorage.getItem('koma_theme');
+        if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      } catch (e) {}
+    </script>
   </head>
-  <body class="bg-[#0B0D11] text-slate-100 antialiased selection:bg-rose-500/30 selection:text-white">
+  <body class="bg-zinc-50 text-zinc-900 dark:bg-[#0B0C0E] dark:text-zinc-100 antialiased selection:bg-blue-600/20">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

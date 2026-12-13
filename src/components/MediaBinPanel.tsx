@@ -272,12 +272,12 @@ export function MediaBinPanel({
   };
 
   return (
-    <aside className="lg:col-span-4 xl:col-span-3 bg-[#13161D] border border-white/[0.08] rounded-xl flex flex-col min-h-0 overflow-hidden">
+    <aside className="lg:col-span-4 xl:col-span-3 bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/[0.08] rounded-xl flex flex-col min-h-0 overflow-hidden">
       {/* Top Header */}
-      <div className="px-3.5 py-2.5 border-b border-white/[0.08] flex items-center justify-between gap-2">
+      <div className="px-3.5 py-2.5 border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-white">Media Bin</span>
-          <span className="text-[11px] font-mono tabular-nums text-slate-500">
+          <span className="text-xs font-semibold text-zinc-950 dark:text-white">Media Bin</span>
+          <span className="text-[11px] font-mono tabular-nums text-zinc-500">
             {mediaManifest.filter((m) => !m.trashed).length}
           </span>
         </div>
@@ -286,7 +286,7 @@ export function MediaBinPanel({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium bg-rose-600 hover:bg-rose-500 text-white rounded-md transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-950 rounded-md transition-colors whitespace-nowrap"
           >
             <Upload className="w-3 h-3" />
             Import
@@ -295,27 +295,27 @@ export function MediaBinPanel({
             type="button"
             onClick={onOpenSeqModal}
             title="Import PNG/JPG Image Sequence"
-            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium bg-[#0B0D11] hover:bg-white/5 border border-white/10 text-slate-200 rounded-md transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium bg-zinc-100 dark:bg-[#0B0C0E] hover:bg-zinc-200 dark:hover:bg-white/5 border border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-200 rounded-md transition-colors whitespace-nowrap"
           >
-            <Images className="w-3 h-3 text-slate-400" />
+            <Images className="w-3 h-3 text-zinc-500 dark:text-zinc-400" />
             Seq
           </button>
           <button
             type="button"
             onClick={onOpenUrlModal}
             title="Import Clip from URL"
-            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium bg-[#0B0D11] hover:bg-white/5 border border-white/10 text-slate-200 rounded-md transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium bg-zinc-100 dark:bg-[#0B0C0E] hover:bg-zinc-200 dark:hover:bg-white/5 border border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-200 rounded-md transition-colors whitespace-nowrap"
           >
-            <Link2 className="w-3 h-3 text-slate-400" />
+            <Link2 className="w-3 h-3 text-zinc-500 dark:text-zinc-400" />
             URL
           </button>
           <button
             type="button"
             onClick={onOpenRelinkModal}
             title="Media Relink Tool"
-            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium bg-[#0B0D11] hover:bg-white/5 border border-white/10 text-slate-200 rounded-md transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium bg-zinc-100 dark:bg-[#0B0C0E] hover:bg-zinc-200 dark:hover:bg-white/5 border border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-200 rounded-md transition-colors whitespace-nowrap"
           >
-            <Wrench className="w-3 h-3 text-slate-400" />
+            <Wrench className="w-3 h-3 text-zinc-500 dark:text-zinc-400" />
           </button>
         </div>
       </div>
@@ -335,15 +335,15 @@ export function MediaBinPanel({
       />
 
       {/* Search & View Toggle */}
-      <div className="px-3 py-2 border-b border-white/[0.06] bg-[#0E1117] flex items-center gap-2">
+      <div className="px-3 py-2 border-b border-zinc-200 dark:border-white/[0.06] bg-zinc-50 dark:bg-[#0E1014] flex items-center gap-2">
         <div className="relative flex-1">
-          <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search clips, tags, formats..."
-            className="w-full pl-8 pr-2.5 py-1 text-xs bg-[#0B0D11] border border-white/10 rounded-md text-white placeholder:text-slate-500 focus:outline-none focus:border-rose-500"
+            className="w-full pl-8 pr-2.5 py-1 text-xs bg-white dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded-md text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-blue-600"
           />
         </div>
 
@@ -351,17 +351,17 @@ export function MediaBinPanel({
           type="button"
           onClick={selectAllVisible}
           title="Select all visible assets"
-          className="p-1.5 text-slate-400 hover:text-white bg-[#0B0D11] border border-white/10 rounded-md transition-colors"
+          className="p-1.5 text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white bg-white dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded-md transition-colors"
         >
           <CheckSquare className="w-3.5 h-3.5" />
         </button>
 
-        <div className="flex items-center p-0.5 bg-[#0B0D11] border border-white/10 rounded-md">
+        <div className="flex items-center p-0.5 bg-zinc-100 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded-md">
           <button
             type="button"
             onClick={() => setViewMode('list')}
             title="List view"
-            className={`p-1 rounded ${viewMode === 'list' ? 'bg-white/10 text-white' : 'text-slate-500 hover:text-slate-200'}`}
+            className={`p-1 rounded ${viewMode === 'list' ? 'bg-white dark:bg-white/10 text-zinc-950 dark:text-white shadow-2xs' : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'}`}
           >
             <List className="w-3.5 h-3.5" />
           </button>
@@ -369,7 +369,7 @@ export function MediaBinPanel({
             type="button"
             onClick={() => setViewMode('grid')}
             title="Grid view"
-            className={`p-1 rounded ${viewMode === 'grid' ? 'bg-white/10 text-white' : 'text-slate-500 hover:text-slate-200'}`}
+            className={`p-1 rounded ${viewMode === 'grid' ? 'bg-white dark:bg-white/10 text-zinc-950 dark:text-white shadow-2xs' : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'}`}
           >
             <LayoutGrid className="w-3.5 h-3.5" />
           </button>
@@ -377,7 +377,7 @@ export function MediaBinPanel({
       </div>
 
       {/* Category & Status Filter Bar */}
-      <div className="px-3 py-1.5 border-b border-white/[0.06] bg-[#0E1117] flex items-center gap-1 overflow-x-auto">
+      <div className="px-3 py-1.5 border-b border-zinc-200 dark:border-white/[0.06] bg-zinc-50 dark:bg-[#0E1014] flex items-center gap-1 overflow-x-auto">
         {([
           { id: 'all', label: 'All' },
           { id: 'video', label: 'Video' },
@@ -392,8 +392,8 @@ export function MediaBinPanel({
             onClick={() => setTypeFilter(tab.id)}
             className={`px-2 py-1 text-[11px] font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
               typeFilter === tab.id
-                ? 'bg-[#222736] text-white'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
             }`}
           >
             {tab.label}
@@ -403,12 +403,12 @@ export function MediaBinPanel({
 
       {/* Folder Strip + Tag Filter */}
       {typeFilter !== 'trash' && (
-        <div className="px-3 py-1.5 border-b border-white/[0.06] bg-[#0B0D11] flex items-center gap-1.5 overflow-x-auto">
+        <div className="px-3 py-1.5 border-b border-zinc-200 dark:border-white/[0.06] bg-white dark:bg-[#0B0C0E] flex items-center gap-1.5 overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveFolder('All')}
             className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] rounded transition-colors whitespace-nowrap shrink-0 ${
-              activeFolder === 'All' ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-white'
+              activeFolder === 'All' ? 'bg-zinc-200 dark:bg-white/10 text-zinc-950 dark:text-white font-medium' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
             <Folder className="w-3 h-3" />
@@ -420,7 +420,7 @@ export function MediaBinPanel({
               type="button"
               onClick={() => setActiveFolder(f)}
               className={`px-2 py-0.5 text-[11px] rounded transition-colors whitespace-nowrap shrink-0 ${
-                activeFolder === f ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-white'
+                activeFolder === f ? 'bg-zinc-200 dark:bg-white/10 text-zinc-950 dark:text-white font-medium' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
               }`}
             >
               {f}
@@ -434,9 +434,9 @@ export function MediaBinPanel({
                 value={newFolderInput}
                 onChange={(e) => setNewFolderInput(e.target.value)}
                 placeholder="Folder..."
-                className="w-20 px-1.5 py-0.5 text-[11px] bg-[#13161D] border border-white/20 rounded text-white focus:outline-none"
+                className="w-20 px-1.5 py-0.5 text-[11px] bg-white dark:bg-[#121317] border border-zinc-300 dark:border-white/20 rounded text-zinc-900 dark:text-white focus:outline-none"
               />
-              <button type="submit" className="text-[11px] text-rose-400 px-1">
+              <button type="submit" className="text-[11px] text-blue-600 dark:text-blue-400 px-1 font-medium">
                 Add
               </button>
             </form>
@@ -445,22 +445,22 @@ export function MediaBinPanel({
               type="button"
               onClick={() => setShowNewFolder(true)}
               title="Create new folder"
-              className="p-1 text-slate-500 hover:text-white shrink-0"
+              className="p-1 text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-white shrink-0"
             >
               <FolderPlus className="w-3 h-3" />
             </button>
           )}
 
           {allTags.length > 0 && (
-            <div className="flex items-center gap-1 pl-2 ml-1 border-l border-white/10 shrink-0">
-              <Tag className="w-3 h-3 text-slate-500" />
+            <div className="flex items-center gap-1 pl-2 ml-1 border-l border-zinc-200 dark:border-white/10 shrink-0">
+              <Tag className="w-3 h-3 text-zinc-400 dark:text-zinc-500" />
               {allTags.slice(0, 6).map((t) => (
                 <button
                   key={t}
                   type="button"
                   onClick={() => setActiveTag(activeTag === t ? null : t)}
                   className={`px-1.5 py-0.5 text-[10px] rounded transition-colors whitespace-nowrap ${
-                    activeTag === t ? 'bg-rose-600 text-white' : 'text-slate-400 hover:text-white'
+                    activeTag === t ? 'bg-blue-600 text-white' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
                   }`}
                 >
                   #{t}
@@ -473,8 +473,8 @@ export function MediaBinPanel({
 
       {/* Bulk Action Bar */}
       {selectedIds.size > 0 && (
-        <div className="px-3 py-2 bg-[#1A1E28] border-b border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <span className="font-mono tabular-nums text-white font-medium">
+        <div className="px-3 py-2 bg-zinc-100 dark:bg-[#171920] border-b border-zinc-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <span className="font-mono tabular-nums text-zinc-950 dark:text-white font-medium">
             {selectedIds.size} selected
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -483,7 +483,7 @@ export function MediaBinPanel({
                 <button
                   type="button"
                   onClick={() => handleRestoreItems(Array.from(selectedIds))}
-                  className="inline-flex items-center gap-1 px-2 py-1 bg-white/10 hover:bg-white/20 text-white rounded"
+                  className="inline-flex items-center gap-1 px-2 py-1 bg-zinc-200 dark:bg-white/10 hover:bg-zinc-300 dark:hover:bg-white/20 text-zinc-900 dark:text-white rounded"
                 >
                   <RotateCcw className="w-3 h-3" />
                   Restore
@@ -501,21 +501,21 @@ export function MediaBinPanel({
                 <button
                   type="button"
                   onClick={handleBulkAddToTimeline}
-                  className="px-2 py-1 bg-rose-600 hover:bg-rose-500 text-white rounded"
+                  className="px-2 py-1 bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-950 rounded font-medium"
                 >
                   + Timeline
                 </button>
                 <button
                   type="button"
                   onClick={handleBulkFavorite}
-                  className="px-2 py-1 bg-white/10 hover:bg-white/20 text-white rounded"
+                  className="px-2 py-1 bg-zinc-200 dark:bg-white/10 hover:bg-zinc-300 dark:hover:bg-white/20 text-zinc-900 dark:text-white rounded"
                 >
                   Star
                 </button>
                 <button
                   type="button"
                   onClick={handleBulkProxies}
-                  className="px-2 py-1 bg-white/10 hover:bg-white/20 text-white rounded"
+                  className="px-2 py-1 bg-zinc-200 dark:bg-white/10 hover:bg-zinc-300 dark:hover:bg-white/20 text-zinc-900 dark:text-white rounded"
                 >
                   Proxies
                 </button>
@@ -525,7 +525,7 @@ export function MediaBinPanel({
                     if (e.target.value) handleBulkMoveFolder(e.target.value);
                     e.target.value = '';
                   }}
-                  className="px-1.5 py-1 bg-[#0B0D11] border border-white/10 rounded text-slate-200"
+                  className="px-1.5 py-1 bg-white dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded text-zinc-800 dark:text-zinc-200"
                 >
                   <option value="" disabled>
                     Move...
@@ -539,7 +539,7 @@ export function MediaBinPanel({
                 <button
                   type="button"
                   onClick={() => handleTrashItems(Array.from(selectedIds))}
-                  className="px-2 py-1 bg-red-500/20 hover:bg-red-500/35 text-red-200 rounded"
+                  className="px-2 py-1 bg-red-500/15 hover:bg-red-500/25 text-red-700 dark:text-red-300 rounded"
                 >
                   Trash
                 </button>
@@ -550,9 +550,9 @@ export function MediaBinPanel({
       )}
 
       {importError && (
-        <div className="mx-3 mt-2 px-3 py-2 text-[11px] text-red-300 bg-red-500/10 border border-red-500/20 rounded-lg flex items-center justify-between gap-2">
+        <div className="mx-3 mt-2 px-3 py-2 text-[11px] text-red-700 dark:text-red-300 bg-red-500/10 border border-red-500/20 rounded-lg flex items-center justify-between gap-2">
           <span>{importError}</span>
-          <button type="button" onClick={onClearError} className="text-red-200 hover:text-white">
+          <button type="button" onClick={onClearError} className="text-red-600 dark:text-red-200 hover:text-zinc-950 dark:hover:text-white">
             ×
           </button>
         </div>
@@ -560,12 +560,12 @@ export function MediaBinPanel({
 
       {/* Trash Banner */}
       {typeFilter === 'trash' && filteredMedia.length > 0 && (
-        <div className="px-3 py-2 bg-[#0E1117] border-b border-white/[0.06] flex items-center justify-between text-[11px]">
-          <span className="text-slate-400">Deleted media can be restored or purged permanently.</span>
+        <div className="px-3 py-2 bg-zinc-50 dark:bg-[#0E1014] border-b border-zinc-200 dark:border-white/[0.06] flex items-center justify-between text-[11px]">
+          <span className="text-zinc-500 dark:text-zinc-400">Deleted media can be restored or purged permanently.</span>
           <button
             type="button"
             onClick={() => handlePermanentDelete(filteredMedia.map((m) => m.id))}
-            className="text-red-400 hover:text-red-300 font-medium"
+            className="text-red-600 dark:text-red-400 hover:underline font-medium"
           >
             Empty Trash
           </button>
@@ -575,14 +575,14 @@ export function MediaBinPanel({
       {/* Asset List / Grid */}
       <div className="flex-1 overflow-y-auto p-3">
         {filteredMedia.length === 0 ? (
-          <div className="h-full min-h-[140px] border border-dashed border-white/10 rounded-lg flex flex-col items-center justify-center p-5 text-center space-y-2">
-            <Upload className="w-5 h-5 text-slate-500" />
-            <div className="text-xs font-medium text-slate-300">
+          <div className="h-full min-h-[140px] border border-dashed border-zinc-300 dark:border-white/10 rounded-lg flex flex-col items-center justify-center p-5 text-center space-y-2">
+            <Upload className="w-5 h-5 text-zinc-400 dark:text-zinc-500" />
+            <div className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
               {typeFilter === 'trash'
                 ? 'Trash is empty'
                 : 'Drag & drop clips or audio here'}
             </div>
-            <p className="text-[11px] text-slate-500 max-w-[240px]">
+            <p className="text-[11px] text-zinc-500 max-w-[240px]">
               {typeFilter === 'trash'
                 ? 'Soft-deleted assets appear here for recovery.'
                 : 'Supports MP4, MKV, WebM video, MP3, WAV, FLAC audio, PNG/JPG sequences, and remote URLs.'}
@@ -607,19 +607,19 @@ export function MediaBinPanel({
                   key={item.id}
                   draggable={!item.trashed}
                   onDragStart={() => onStartDragMedia(item.id)}
-                  className={`bg-[#0E1117] border rounded-lg p-2 transition-colors ${
+                  className={`bg-zinc-50 dark:bg-[#0E1014] border rounded-lg p-2 transition-colors ${
                     inspectedId === item.id
-                      ? 'border-rose-500/70'
+                      ? 'border-blue-600'
                       : isSelected
-                        ? 'border-white/35'
-                        : 'border-white/[0.08] hover:border-white/20'
+                        ? 'border-zinc-900 dark:border-white/40'
+                        : 'border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/20'
                   } ${viewMode === 'grid' ? 'flex flex-col gap-2' : 'flex items-center gap-2.5'}`}
                 >
                   {/* Thumbnail with Hover-Scrub */}
                   <div
                     onMouseMove={(e) => handleThumbnailHover(item, e)}
                     onMouseLeave={() => setHoverScrub(null)}
-                    className={`relative rounded bg-[#08090C] border border-white/[0.06] shrink-0 overflow-hidden flex items-center justify-center ${
+                    className={`relative rounded bg-zinc-900 border border-zinc-200 dark:border-white/[0.06] shrink-0 overflow-hidden flex items-center justify-center ${
                       viewMode === 'grid' ? 'w-full aspect-video' : 'w-20 h-12'
                     }`}
                   >
@@ -636,20 +636,20 @@ export function MediaBinPanel({
                           .map((p, i) => (
                             <div
                               key={i}
-                              className="w-1 bg-sky-400/80 rounded-full"
+                              className="w-1 bg-blue-400/85 rounded-full"
                               style={{ height: `${Math.max(18, Math.round(p * 85))}%` }}
                             />
                           ))}
                       </div>
                     ) : (
-                      <FileVideo className="w-4 h-4 text-slate-500" />
+                      <FileVideo className="w-4 h-4 text-zinc-500" />
                     )}
 
                     {/* Hover scrub bar */}
                     {activeScrub && (
                       <div
                         style={{ left: `${activeScrub.ratio * 100}%` }}
-                        className="absolute top-0 bottom-0 w-0.5 bg-rose-500 pointer-events-none"
+                        className="absolute top-0 bottom-0 w-0.5 bg-blue-500 pointer-events-none"
                       />
                     )}
 
@@ -661,10 +661,10 @@ export function MediaBinPanel({
                         toggleSelect(item.id);
                       }}
                       aria-label={`Select ${item.name}`}
-                      className="absolute top-1 left-1 p-0.5 rounded bg-black/65 text-slate-200 hover:text-white"
+                      className="absolute top-1 left-1 p-0.5 rounded bg-black/65 text-zinc-200 hover:text-white"
                     >
                       {isSelected ? (
-                        <CheckSquare className="w-3.5 h-3.5 text-rose-400" />
+                        <CheckSquare className="w-3.5 h-3.5 text-blue-400" />
                       ) : (
                         <Square className="w-3.5 h-3.5 opacity-75" />
                       )}
@@ -678,7 +678,7 @@ export function MediaBinPanel({
                         handleToggleFavorite(item.id);
                       }}
                       aria-label={item.favorite ? 'Remove favorite' : 'Mark favorite'}
-                      className="absolute top-1 right-1 p-0.5 rounded bg-black/65 text-slate-300 hover:text-amber-400"
+                      className="absolute top-1 right-1 p-0.5 rounded bg-black/65 text-zinc-300 hover:text-amber-400"
                     >
                       <Star
                         className={`w-3.5 h-3.5 ${item.favorite ? 'fill-amber-400 text-amber-400' : ''}`}
@@ -691,9 +691,9 @@ export function MediaBinPanel({
                     <div className="flex items-center justify-between gap-1">
                       <div className="flex items-center gap-1.5 min-w-0">
                         {item.kind === 'audio' && (
-                          <FileAudio className="w-3 h-3 text-sky-400 shrink-0" />
+                          <FileAudio className="w-3 h-3 text-blue-500 dark:text-blue-400 shrink-0" />
                         )}
-                        <span className="text-xs font-medium text-white truncate">{item.name}</span>
+                        <span className="text-xs font-medium text-zinc-950 dark:text-white truncate">{item.name}</span>
                       </div>
                       <button
                         type="button"
@@ -701,15 +701,15 @@ export function MediaBinPanel({
                         title="Asset Metadata Inspector"
                         className={`p-1 rounded transition-colors shrink-0 ${
                           inspectedId === item.id
-                            ? 'text-rose-400 bg-rose-500/10'
-                            : 'text-slate-500 hover:text-white'
+                            ? 'text-blue-600 dark:text-blue-400 bg-blue-600/10'
+                            : 'text-zinc-400 dark:text-zinc-500 hover:text-zinc-950 dark:hover:text-white'
                         }`}
                       >
                         <Info className="w-3.5 h-3.5" />
                       </button>
                     </div>
 
-                    <div className="text-[11px] font-mono tabular-nums text-slate-400 truncate">
+                    <div className="text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400 truncate">
                       {item.format} · {item.durationSec.toFixed(1)}s · {formatBytes(item.sizeBytes)}
                       {usedCount > 0 && (
                         <>
@@ -717,7 +717,7 @@ export function MediaBinPanel({
                           <button
                             type="button"
                             onClick={() => onJumpToMediaUsage(item.id)}
-                            className="text-emerald-400 hover:underline"
+                            className="text-emerald-600 dark:text-emerald-400 hover:underline"
                           >
                             Used {usedCount}×
                           </button>
@@ -726,7 +726,7 @@ export function MediaBinPanel({
                     </div>
 
                     {duplicateOf && (
-                      <div className="flex items-center justify-between gap-2 text-[10px] text-amber-400">
+                      <div className="flex items-center justify-between gap-2 text-[10px] text-amber-600 dark:text-amber-400">
                         <span className="inline-flex items-center gap-1 truncate">
                           <AlertTriangle className="w-3 h-3 shrink-0" />
                           Duplicate of {duplicateOf}
@@ -747,7 +747,7 @@ export function MediaBinPanel({
                           <button
                             type="button"
                             onClick={() => handleRestoreItems([item.id])}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium bg-white/10 hover:bg-white/20 text-white rounded"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium bg-zinc-200 dark:bg-white/10 hover:bg-zinc-300 dark:hover:bg-white/20 text-zinc-900 dark:text-white rounded"
                           >
                             <RotateCcw className="w-3 h-3" />
                             Restore
@@ -755,7 +755,7 @@ export function MediaBinPanel({
                           <button
                             type="button"
                             onClick={() => handlePermanentDelete([item.id])}
-                            className="px-2 py-0.5 text-[11px] font-medium text-red-400 hover:text-red-300"
+                            className="px-2 py-0.5 text-[11px] font-medium text-red-600 dark:text-red-400 hover:underline"
                           >
                             Purge
                           </button>
@@ -765,18 +765,18 @@ export function MediaBinPanel({
                           <button
                             type="button"
                             onClick={() => onAddClipToTrack(item)}
-                            className="px-2 py-0.5 text-[11px] font-medium bg-white/[0.08] hover:bg-rose-600 text-white rounded transition-colors"
+                            className="px-2 py-0.5 text-[11px] font-medium bg-zinc-200 dark:bg-white/[0.08] hover:bg-blue-600 hover:text-white text-zinc-900 dark:text-white rounded transition-colors"
                           >
                             + Timeline
                           </button>
                           {item.kind === 'video' && !item.needsRelink && (
                             <>
                               {prog !== undefined ? (
-                                <span className="text-[11px] font-mono tabular-nums text-amber-300">
+                                <span className="text-[11px] font-mono tabular-nums text-amber-600 dark:text-amber-300">
                                   Proxy {prog}%
                                 </span>
                               ) : item.proxyStatus === 'ready' ? (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-mono tabular-nums text-emerald-400">
+                                <span className="inline-flex items-center gap-1 text-[11px] font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
                                   <Zap className="w-3 h-3" />
                                   Proxy
                                 </span>
@@ -784,9 +784,9 @@ export function MediaBinPanel({
                                 <button
                                   type="button"
                                   onClick={() => onGenerateProxy(item)}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium bg-[#13161D] hover:bg-white/10 border border-white/10 text-slate-300 rounded transition-colors"
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium bg-white dark:bg-[#121317] hover:bg-zinc-100 dark:hover:bg-white/10 border border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-300 rounded transition-colors"
                                 >
-                                  <Zap className="w-3 h-3 text-amber-400" />
+                                  <Zap className="w-3 h-3 text-amber-500 dark:text-amber-400" />
                                   Proxy
                                 </button>
                               )}
@@ -796,7 +796,7 @@ export function MediaBinPanel({
                             <button
                               type="button"
                               onClick={onOpenRelinkModal}
-                              className="text-[11px] text-amber-400 hover:underline"
+                              className="text-[11px] text-amber-600 dark:text-amber-400 hover:underline"
                             >
                               Relink
                             </button>
@@ -805,7 +805,7 @@ export function MediaBinPanel({
                             type="button"
                             onClick={() => handleTrashItems([item.id])}
                             title="Move to Trash"
-                            className="ml-auto p-0.5 text-slate-500 hover:text-red-400"
+                            className="ml-auto p-0.5 text-zinc-400 dark:text-zinc-500 hover:text-red-500"
                           >
                             <Trash2 className="w-3 h-3" />
                           </button>
@@ -822,43 +822,43 @@ export function MediaBinPanel({
 
       {/* Asset Metadata Inspector Panel */}
       {inspectedItem && (
-        <div className="border-t border-white/10 bg-[#0B0D11] p-3 space-y-2.5 max-h-56 overflow-y-auto shrink-0">
+        <div className="border-t border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#0B0C0E] p-3 space-y-2.5 max-h-56 overflow-y-auto shrink-0">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-white truncate">
+            <span className="text-[11px] font-semibold text-zinc-950 dark:text-white truncate">
               Asset Inspector · {inspectedItem.name}
             </span>
             <button
               type="button"
               onClick={() => setInspectedId(null)}
-              className="text-slate-400 hover:text-white"
+              className="text-zinc-400 hover:text-zinc-950 dark:hover:text-white"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
 
           <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] font-mono tabular-nums">
-            <div className="text-slate-500">Codec / MIME</div>
-            <div className="text-slate-200 truncate">
+            <div className="text-zinc-500">Codec / MIME</div>
+            <div className="text-zinc-800 dark:text-zinc-200 truncate">
               {inspectedItem.codecInfo || inspectedItem.mimeType}
             </div>
-            <div className="text-slate-500">Dimensions</div>
-            <div className="text-slate-200">
+            <div className="text-zinc-500">Dimensions</div>
+            <div className="text-zinc-800 dark:text-zinc-200">
               {inspectedItem.width && inspectedItem.height
                 ? `${inspectedItem.width}×${inspectedItem.height}`
                 : 'Audio / N/A'}
             </div>
-            <div className="text-slate-500">Duration / Size</div>
-            <div className="text-slate-200">
+            <div className="text-zinc-500">Duration / Size</div>
+            <div className="text-zinc-800 dark:text-zinc-200">
               {inspectedItem.durationSec.toFixed(2)}s · {formatBytes(inspectedItem.sizeBytes)}
             </div>
-            <div className="text-slate-500">Timeline Usage</div>
-            <div className="text-slate-200">
+            <div className="text-zinc-500">Timeline Usage</div>
+            <div className="text-zinc-800 dark:text-zinc-200">
               {usageCounts.get(inspectedItem.id) || 0} placed clips
             </div>
           </div>
 
           <div className="flex items-center gap-2 text-[11px]">
-            <span className="text-slate-500 shrink-0">Folder:</span>
+            <span className="text-zinc-500 shrink-0">Folder:</span>
             <select
               value={inspectedItem.folder || 'Main Cuts'}
               onChange={(e) =>
@@ -868,7 +868,7 @@ export function MediaBinPanel({
                   ),
                 )
               }
-              className="flex-1 px-2 py-1 bg-[#13161D] border border-white/10 rounded text-slate-200"
+              className="flex-1 px-2 py-1 bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/10 rounded text-zinc-900 dark:text-zinc-200"
             >
               {allFolders.map((f) => (
                 <option key={f} value={f}>
@@ -880,14 +880,14 @@ export function MediaBinPanel({
 
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-              <span className="text-slate-500">Tags:</span>
+              <span className="text-zinc-500">Tags:</span>
               {(inspectedItem.tags || []).map((tag) => (
                 <button
                   key={tag}
                   type="button"
                   onClick={() => handleRemoveTag(inspectedItem, tag)}
                   title="Click to remove tag"
-                  className="text-slate-300 hover:text-red-300 font-mono"
+                  className="text-zinc-700 dark:text-zinc-300 hover:text-red-500 font-mono"
                 >
                   #{tag} ×
                 </button>
@@ -905,11 +905,11 @@ export function MediaBinPanel({
                 value={tagInput}
                 onChange={(e) => setTagInput(e.target.value)}
                 placeholder="Add tag (e.g. sakuga)..."
-                className="flex-1 px-2 py-1 text-[11px] bg-[#13161D] border border-white/10 rounded text-white focus:outline-none focus:border-rose-500"
+                className="flex-1 px-2 py-1 text-[11px] bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/10 rounded text-zinc-900 dark:text-white focus:outline-none focus:border-blue-600"
               />
               <button
                 type="submit"
-                className="inline-flex items-center gap-1 px-2 py-1 text-[11px] bg-white/10 hover:bg-white/20 text-white rounded"
+                className="inline-flex items-center gap-1 px-2 py-1 text-[11px] bg-zinc-200 dark:bg-white/10 hover:bg-zinc-300 dark:hover:bg-white/20 text-zinc-900 dark:text-white rounded"
               >
                 <Plus className="w-3 h-3" />
                 Tag

@@ -5,16 +5,24 @@ import {
   ArrowLeft,
   Cloud,
   Download,
+  Film,
   HardDrive,
   History,
   Keyboard,
+  Lock,
   Move,
   Music2,
   Plus,
   Sliders,
+  Sparkles,
+  Type,
   Upload,
 } from 'lucide-react';
+import { ThemeToggleButton } from '../lib/theme';
+import { AiDirectorPanel } from './AiDirectorPanel';
 import { BeatAudioPanel } from './BeatAudioPanel';
+import { EffectsColorPanel } from './EffectsColorPanel';
+import { ExportModal } from './ExportModal';
 import { generateVideoProxy, processImportedFiles } from '../lib/mediaProcessor';
 import { loadShortcuts } from '../lib/shortcuts';
 import { generateId } from '../lib/templates';
@@ -36,6 +44,7 @@ import {
 import { ProgramMonitor } from './ProgramMonitor';
 import { ProjectSettingsModal } from './ProjectSettingsModal';
 import { KeyboardShortcutsModal, TimelineCommentsDrawer } from './StudioToolModals';
+import { TextOverlayPanel } from './TextOverlayPanel';
 import { TimelinePanel } from './TimelinePanel';
 import { TransformPanel } from './TransformPanel';
 import { VersionHistoryDrawer } from './VersionHistoryDrawer';
@@ -45,6 +54,8 @@ interface StudioWorkspaceProps {
   versions: ProjectVersion[];
   user: User | null;
   saveStatus: 'saved' | 'saving' | 'dirty';
+  isPro: boolean;
+  onOpenProModal: () => void;
   onUpdateProject: (updated: AmvProject) => void;
   onCreateCheckpoint: (label: string, trigger: ProjectVersion['trigger'], targetProject?: AmvProject) => void;
   onRestoreVersion: (version: ProjectVersion) => void;
@@ -58,6 +69,8 @@ export function StudioWorkspace({
   versions,
   user,
   saveStatus,
+  isPro,
+  onOpenProModal,
   onUpdateProject,
   onCreateCheckpoint,
   onRestoreVersion,
@@ -89,7 +102,10 @@ export function StudioWorkspace({
   const [showHistoryDrawer, setShowHistoryDrawer] = useState(false);
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
   const [showCommentsDrawer, setShowCommentsDrawer] = useState(false);
-  const [inspectorTab, setInspectorTab] = useState<'transform' | 'beat-audio'>('transform');
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [inspectorTab, setInspectorTab] = useState<
+    'transform' | 'fx-color' | 'text-gfx' | 'beat-audio' | 'ai-director'
+  >('transform');
 
   const dragMediaIdRef = useRef<string | null>(null);
 
@@ -216,7 +232,7 @@ export function StudioWorkspace({
       startTime: minStart,
       duration: Number((maxEnd - minStart).toFixed(3)),
       inPoint: 0,
-      color: '#7C3AED',
+      color: '#4F46E5',
       isNestedSequence: true,
       nestedClips: selected.map((c) => ({
         ...c,
@@ -462,7 +478,7 @@ export function StudioWorkspace({
       startTime: Number(startTime.toFixed(2)),
       duration: Number(clipDuration.toFixed(2)),
       inPoint: 0,
-      color: track.color || (media.kind === 'audio' ? '#0284C7' : media.kind === 'image-sequence' ? '#D97706' : '#E11D48'),
+      color: track.color || (media.kind === 'audio' ? '#0284C7' : media.kind === 'image-sequence' ? '#D97706' : '#2563EB'),
     };
 
     commitProjectChange({
@@ -508,7 +524,7 @@ export function StudioWorkspace({
 
   return (
     <div
-      className="h-screen bg-[#0B0D11] text-slate-100 flex flex-col overflow-hidden"
+      className="h-screen bg-zinc-50 dark:bg-[#0B0C0E] text-zinc-900 dark:text-zinc-100 flex flex-col overflow-hidden"
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('Files')) {
           e.preventDefault();
@@ -529,33 +545,33 @@ export function StudioWorkspace({
       }}
     >
       {/* Top Studio Bar */}
-      <header className="h-14 shrink-0 bg-[#13161D] border-b border-white/[0.08] px-4 flex items-center justify-between gap-4">
+      <header className="h-14 shrink-0 bg-white dark:bg-[#121317] border-b border-zinc-200 dark:border-white/[0.08] px-4 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={onBackToHub}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white bg-[#0B0D11] border border-white/10 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white bg-zinc-100 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Projects
           </button>
 
           <div className="min-w-0 flex items-center gap-2">
-            <h1 className="text-sm font-semibold text-white truncate max-w-[220px]">
+            <h1 className="text-sm font-semibold text-zinc-950 dark:text-white truncate max-w-[220px]">
               {project.name}
             </h1>
-            <span className="text-[11px] font-mono tabular-nums text-slate-400 whitespace-nowrap hidden sm:inline">
+            <span className="text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400 whitespace-nowrap hidden sm:inline">
               · {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'dirty' ? 'Unsaved edits' : `Saved ${lastSavedText}`}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 overflow-x-auto">
+        <div className="flex items-center gap-1.5 shrink-0 overflow-x-auto">
           {offlineCount > 0 && (
             <button
               type="button"
               onClick={() => setShowRelinkModal(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-amber-500/15 border border-amber-500/35 text-amber-300 rounded-lg transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-amber-500/15 border border-amber-500/35 text-amber-700 dark:text-amber-300 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <AlertTriangle className="w-3.5 h-3.5" />
               Relink ({offlineCount})
@@ -566,27 +582,27 @@ export function StudioWorkspace({
             type="button"
             onClick={() => setShowShortcutsModal(true)}
             title="Keyboard Shortcut Editor"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-[#0B0D11] hover:bg-white/5 border border-white/10 text-slate-200 rounded-lg transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-zinc-100 dark:bg-[#0B0C0E] hover:bg-zinc-200 dark:hover:bg-white/5 border border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
-            <Keyboard className="w-3.5 h-3.5 text-slate-400" />
+            <Keyboard className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
             Keys
           </button>
 
           <button
             type="button"
             onClick={() => setShowHistoryDrawer(true)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-[#0B0D11] hover:bg-white/5 border border-white/10 text-slate-200 rounded-lg transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-zinc-100 dark:bg-[#0B0C0E] hover:bg-zinc-200 dark:hover:bg-white/5 border border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
-            <History className="w-3.5 h-3.5 text-slate-400" />
+            <History className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
             History ({versions.length})
           </button>
 
           <button
             type="button"
             onClick={() => setShowSettingsModal(true)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-[#0B0D11] hover:bg-white/5 border border-white/10 text-slate-200 rounded-lg transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-zinc-100 dark:bg-[#0B0C0E] hover:bg-zinc-200 dark:hover:bg-white/5 border border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
-            <Sliders className="w-3.5 h-3.5 text-slate-400" />
+            <Sliders className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
             Settings
           </button>
 
@@ -594,41 +610,53 @@ export function StudioWorkspace({
             type="button"
             onClick={onOpenStorageMonitor}
             title="Browser Storage Usage"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-[#0B0D11] hover:bg-white/5 border border-white/10 text-slate-200 rounded-lg transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-zinc-100 dark:bg-[#0B0C0E] hover:bg-zinc-200 dark:hover:bg-white/5 border border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
-            <HardDrive className="w-3.5 h-3.5 text-slate-400" />
+            <HardDrive className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
             Storage
           </button>
 
           <button
             type="button"
             onClick={() => onExportProject(project)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-[#0B0D11] hover:bg-white/5 border border-white/10 text-slate-200 rounded-lg transition-colors whitespace-nowrap"
+            title="Export editable .koma.json project archive"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-zinc-100 dark:bg-[#0B0C0E] hover:bg-zinc-200 dark:hover:bg-white/5 border border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
-            <Download className="w-3.5 h-3.5 text-slate-400" />
-            Export .koma
+            <Download className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
+            .koma
+          </button>
+
+          <ThemeToggleButton />
+
+          <button
+            type="button"
+            onClick={() => setShowExportModal(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors whitespace-nowrap shrink-0"
+          >
+            <Film className="w-3.5 h-3.5" />
+            Export
           </button>
 
           <button
             type="button"
             onClick={() => onCreateCheckpoint(`Checkpoint ${versions.length + 1}`, 'manual')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-rose-600 hover:bg-rose-500 text-white rounded-lg transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-950 rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
             {project.cloudSynced ? <Cloud className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-            Save Snapshot
+            Save
           </button>
         </div>
       </header>
 
       {/* Drag-drop media overlay */}
       {isDraggingMedia && (
-        <div className="fixed inset-0 z-40 bg-black/75 border-2 border-dashed border-rose-500 flex items-center justify-center pointer-events-none">
-          <div className="bg-[#13161D] px-6 py-5 rounded-xl border border-white/10 text-center space-y-1.5">
-            <Upload className="w-6 h-6 text-rose-400 mx-auto" />
-            <div className="text-sm font-medium text-white">
+        <div className="fixed inset-0 z-40 bg-zinc-950/60 backdrop-blur-xs border-2 border-dashed border-blue-600 flex items-center justify-center pointer-events-none">
+          <div className="bg-white dark:bg-[#121317] px-6 py-5 rounded-xl border border-zinc-200 dark:border-white/10 text-center space-y-1.5 shadow-xl">
+            <Upload className="w-6 h-6 text-blue-600 dark:text-blue-400 mx-auto" />
+            <div className="text-sm font-medium text-zinc-950 dark:text-white">
               Drop MP4, MKV, WebM, MP3, WAV, FLAC, PNG or JPG
             </div>
-            <div className="text-xs text-slate-400">
+            <div className="text-xs text-zinc-500 dark:text-zinc-400">
               Files will be processed and stored in your local Media Bin
             </div>
           </div>
@@ -680,35 +708,75 @@ export function StudioWorkspace({
         </section>
 
         <aside className="lg:col-span-4 xl:col-span-4 min-h-0 flex flex-col gap-2">
-          <div className="flex items-center p-1 bg-[#13161D] border border-white/[0.08] rounded-xl shrink-0">
+          <div className="grid grid-cols-5 gap-1 p-1 bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/[0.08] rounded-xl shrink-0">
             <button
               type="button"
               onClick={() => setInspectorTab('transform')}
-              className={`flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center justify-center gap-1 py-1.5 text-[11px] font-medium rounded-lg transition-colors whitespace-nowrap ${
                 inspectorTab === 'transform'
-                  ? 'bg-rose-600 text-white'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
               }`}
             >
-              <Move className="w-3.5 h-3.5" />
-              Transform &amp; FX
+              <Move className="w-3 h-3" />
+              Motion
+            </button>
+            <button
+              type="button"
+              onClick={() => setInspectorTab('fx-color')}
+              className={`inline-flex items-center justify-center gap-1 py-1.5 text-[11px] font-medium rounded-lg transition-colors whitespace-nowrap ${
+                inspectorTab === 'fx-color'
+                  ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
+              }`}
+            >
+              <Sparkles className="w-3 h-3" />
+              FX/LUT
+            </button>
+            <button
+              type="button"
+              onClick={() => setInspectorTab('text-gfx')}
+              className={`inline-flex items-center justify-center gap-1 py-1.5 text-[11px] font-medium rounded-lg transition-colors whitespace-nowrap ${
+                inspectorTab === 'text-gfx'
+                  ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
+              }`}
+            >
+              <Type className="w-3 h-3" />
+              Text
             </button>
             <button
               type="button"
               onClick={() => setInspectorTab('beat-audio')}
-              className={`flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center justify-center gap-1 py-1.5 text-[11px] font-medium rounded-lg transition-colors whitespace-nowrap ${
                 inspectorTab === 'beat-audio'
-                  ? 'bg-rose-600 text-white'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
               }`}
             >
-              <Music2 className="w-3.5 h-3.5" />
-              Beat &amp; Audio
+              <Music2 className="w-3 h-3" />
+              Audio
+            </button>
+            <button
+              type="button"
+              onClick={() => setInspectorTab('ai-director')}
+              className={`inline-flex items-center justify-center gap-1 py-1.5 text-[11px] font-medium rounded-lg transition-colors whitespace-nowrap ${
+                inspectorTab === 'ai-director'
+                  ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
+              }`}
+            >
+              {isPro ? (
+                <Sparkles className="w-3 h-3" />
+              ) : (
+                <Lock className="w-3 h-3 text-blue-600 dark:text-blue-400" />
+              )}
+              AI
             </button>
           </div>
 
           <div className="flex-1 min-h-0">
-            {inspectorTab === 'transform' ? (
+            {inspectorTab === 'transform' && (
               <TransformPanel
                 project={project}
                 currentTime={currentTime}
@@ -716,12 +784,43 @@ export function StudioWorkspace({
                 onSeek={(t) => setCurrentTime(t)}
                 onUpdateProject={commitProjectChange}
               />
-            ) : (
+            )}
+            {inspectorTab === 'fx-color' && (
+              <EffectsColorPanel
+                project={project}
+                currentTime={currentTime}
+                selectedClips={selectedClips}
+                onSelectClips={setSelectedClipIds}
+                onUpdateProject={commitProjectChange}
+              />
+            )}
+            {inspectorTab === 'text-gfx' && (
+              <TextOverlayPanel
+                project={project}
+                currentTime={currentTime}
+                selectedClips={selectedClips}
+                onSelectClips={setSelectedClipIds}
+                onUpdateProject={commitProjectChange}
+              />
+            )}
+            {inspectorTab === 'beat-audio' && (
               <BeatAudioPanel
                 project={project}
                 currentTime={currentTime}
                 selectedClips={selectedClips}
                 onSeek={(t) => setCurrentTime(t)}
+                onUpdateProject={commitProjectChange}
+              />
+            )}
+            {inspectorTab === 'ai-director' && (
+              <AiDirectorPanel
+                project={project}
+                currentTime={currentTime}
+                selectedClips={selectedClips}
+                isPro={isPro}
+                onOpenProModal={onOpenProModal}
+                onSeek={(t) => setCurrentTime(t)}
+                onSelectClips={setSelectedClipIds}
                 onUpdateProject={commitProjectChange}
               />
             )}
@@ -837,6 +936,13 @@ export function StudioWorkspace({
             markers: project.markers.filter((m) => m.id !== markerId),
           })
         }
+      />
+
+      <ExportModal
+        isOpen={showExportModal}
+        project={project}
+        currentTime={currentTime}
+        onClose={() => setShowExportModal(false)}
       />
     </div>
   );

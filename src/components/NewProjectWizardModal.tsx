@@ -7,6 +7,7 @@ import {
   TEMPLATE_PRESETS,
 } from '../lib/templates';
 import type { AmvProject, TemplatePreset } from '../types/amv';
+import { TemplateWireframe } from './TemplateWireframe';
 
 interface NewProjectWizardModalProps {
   isOpen: boolean;
@@ -65,26 +66,26 @@ export function NewProjectWizardModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/75 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="wizard-title"
     >
-      <div className="w-full max-w-4xl bg-[#13161D] border border-white/10 rounded-xl overflow-hidden flex flex-col max-h-[90vh]">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.08]">
+      <div className="w-full max-w-4xl bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/10 rounded-xl overflow-hidden flex flex-col max-h-[90vh] shadow-xl">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200 dark:border-white/[0.08]">
           <div>
-            <h2 id="wizard-title" className="text-lg font-semibold text-white">
-              New AMV Project Wizard
+            <h2 id="wizard-title" className="text-base font-semibold text-zinc-950 dark:text-white">
+              New AMV Project
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Choose a prebuilt timeline layout and configure canvas dimensions, frame rate, and storage.
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+              Choose a sequence template and configure dimensions, frame rate, and storage.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close wizard"
-            className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-white/5 transition-colors"
+            className="p-2 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white rounded-md hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -92,10 +93,12 @@ export function NewProjectWizardModal({
 
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12">
           {/* Left: Template selection */}
-          <div className="lg:col-span-7 p-6 border-b lg:border-b-0 lg:border-r border-white/[0.08] space-y-4">
+          <div className="lg:col-span-7 p-6 border-b lg:border-b-0 lg:border-r border-zinc-200 dark:border-white/[0.08] space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-medium text-slate-200">1. Select Starter Template</h3>
-              <span className="text-xs text-slate-400 tabular-nums">
+              <h3 className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                1. Select Starter Template
+              </h3>
+              <span className="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">
                 {TEMPLATE_PRESETS.length} presets
               </span>
             </div>
@@ -108,36 +111,34 @@ export function NewProjectWizardModal({
                     key={tpl.id}
                     type="button"
                     onClick={() => handleSelectTemplate(tpl)}
-                    className={`group text-left rounded-lg border overflow-hidden transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
+                    className={`group text-left rounded-lg border overflow-hidden transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 relative ${
                       active
-                        ? 'border-rose-500 bg-[#1A1E28]'
-                        : 'border-white/[0.08] bg-[#0E1117] hover:border-white/20'
+                        ? 'border-blue-600 dark:border-blue-500 bg-zinc-50 dark:bg-zinc-900'
+                        : 'border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#0D0E12] hover:border-zinc-300 dark:hover:border-white/20'
                     }`}
                   >
-                    <div className="relative aspect-video bg-[#090B10] overflow-hidden">
-                      <img
-                        src={tpl.thumbnailUrl}
-                        alt={tpl.name}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition-opacity"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                      {active && (
-                        <span className="absolute top-2 right-2 w-6 h-6 rounded-md bg-rose-600 text-white flex items-center justify-center">
-                          <Check className="w-3.5 h-3.5" />
-                        </span>
-                      )}
-                      <div className="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between text-[11px] text-slate-200 font-mono tabular-nums">
-                        <span>{tpl.aspectLabel}</span>
-                      </div>
-                    </div>
+                    {active && (
+                      <span className="absolute top-2 right-2 z-10 w-5 h-5 rounded bg-blue-600 text-white flex items-center justify-center">
+                        <Check className="w-3 h-3" />
+                      </span>
+                    )}
+                    <TemplateWireframe
+                      width={tpl.settings.width}
+                      height={tpl.settings.height}
+                      tracks={tpl.tracks}
+                      markers={tpl.markers}
+                      durationSec={tpl.settings.durationSec}
+                      compact
+                    />
                     <div className="p-3 space-y-1">
-                      <div className="text-sm font-medium text-white truncate">{tpl.name}</div>
-                      <div className="text-xs text-slate-400 line-clamp-2 leading-relaxed">
+                      <div className="text-xs font-semibold text-zinc-950 dark:text-white truncate">
+                        {tpl.name}
+                      </div>
+                      <div className="text-[11px] text-zinc-600 dark:text-zinc-400 line-clamp-2 leading-relaxed">
                         {tpl.description}
                       </div>
-                      <div className="pt-1 text-[11px] text-slate-500 tabular-nums">
-                        {tpl.tracks.length} tracks · {tpl.markers.length} markers
+                      <div className="pt-1 text-[10px] font-mono text-zinc-500 tabular-nums">
+                        {tpl.aspectLabel}
                       </div>
                     </div>
                   </button>
@@ -147,11 +148,13 @@ export function NewProjectWizardModal({
           </div>
 
           {/* Right: Project settings */}
-          <div className="lg:col-span-5 p-6 space-y-5 bg-[#10131A]">
-            <h3 className="text-sm font-medium text-slate-200">2. Configure Sequence</h3>
+          <div className="lg:col-span-5 p-6 space-y-4 bg-zinc-50/70 dark:bg-[#0E1014]">
+            <h3 className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+              2. Configure Sequence
+            </h3>
 
             <div className="space-y-1.5">
-              <label htmlFor="proj-name" className="block text-xs font-medium text-slate-300">
+              <label htmlFor="proj-name" className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                 Project Name
               </label>
               <input
@@ -161,13 +164,13 @@ export function NewProjectWizardModal({
                 maxLength={120}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Chainsaw Man — Velocity Edit"
-                className="w-full px-3 py-2 text-sm bg-[#0B0D11] border border-white/10 rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:border-rose-500"
+                placeholder="e.g. Sakuga Flow Edit"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded-md text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-blue-600"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="proj-res-preset" className="block text-xs font-medium text-slate-300">
+              <label htmlFor="proj-res-preset" className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                 Resolution Preset
               </label>
               <select
@@ -180,7 +183,7 @@ export function NewProjectWizardModal({
                     setHeight(h);
                   }
                 }}
-                className="w-full px-3 py-2 text-sm bg-[#0B0D11] border border-white/10 rounded-lg text-white focus:outline-none focus:border-rose-500"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded-md text-zinc-900 dark:text-white focus:outline-none focus:border-blue-600"
               >
                 {RESOLUTION_PRESETS.map((preset) => (
                   <option key={preset.label} value={`${preset.width}x${preset.height}`}>
@@ -197,7 +200,7 @@ export function NewProjectWizardModal({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label htmlFor="proj-width" className="block text-xs font-medium text-slate-300">
+                <label htmlFor="proj-width" className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                   Width (px)
                 </label>
                 <input
@@ -207,11 +210,11 @@ export function NewProjectWizardModal({
                   max={7680}
                   value={width}
                   onChange={(e) => setWidth(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-[#0B0D11] border border-white/10 rounded-lg text-white focus:outline-none focus:border-rose-500"
+                  className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded-md text-zinc-900 dark:text-white focus:outline-none focus:border-blue-600"
                 />
               </div>
               <div className="space-y-1.5">
-                <label htmlFor="proj-height" className="block text-xs font-medium text-slate-300">
+                <label htmlFor="proj-height" className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                   Height (px)
                 </label>
                 <input
@@ -221,21 +224,21 @@ export function NewProjectWizardModal({
                   max={4320}
                   value={height}
                   onChange={(e) => setHeight(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-[#0B0D11] border border-white/10 rounded-lg text-white focus:outline-none focus:border-rose-500"
+                  className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded-md text-zinc-900 dark:text-white focus:outline-none focus:border-blue-600"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label htmlFor="proj-fps" className="block text-xs font-medium text-slate-300">
+                <label htmlFor="proj-fps" className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                   Frame Rate (FPS)
                 </label>
                 <select
                   id="proj-fps"
                   value={fps}
                   onChange={(e) => setFps(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-[#0B0D11] border border-white/10 rounded-lg text-white focus:outline-none focus:border-rose-500"
+                  className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded-md text-zinc-900 dark:text-white focus:outline-none focus:border-blue-600"
                 >
                   {FPS_PRESETS.map((f) => (
                     <option key={f} value={f}>
@@ -245,7 +248,7 @@ export function NewProjectWizardModal({
                 </select>
               </div>
               <div className="space-y-1.5">
-                <label htmlFor="proj-duration" className="block text-xs font-medium text-slate-300">
+                <label htmlFor="proj-duration" className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                   Duration (sec)
                 </label>
                 <input
@@ -255,21 +258,23 @@ export function NewProjectWizardModal({
                   max={3600}
                   value={durationSec}
                   onChange={(e) => setDurationSec(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-[#0B0D11] border border-white/10 rounded-lg text-white focus:outline-none focus:border-rose-500"
+                  className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded-md text-zinc-900 dark:text-white focus:outline-none focus:border-blue-600"
                 />
               </div>
             </div>
 
             <div className="space-y-2 pt-1">
-              <span className="block text-xs font-medium text-slate-300">Storage &amp; Sync</span>
+              <span className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                Storage &amp; Sync
+              </span>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setCloudSynced(false)}
-                  className={`flex items-center gap-2 px-3 py-2.5 text-xs font-medium rounded-lg border transition-colors ${
+                  className={`flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-md border transition-colors ${
                     !cloudSynced
-                      ? 'border-rose-500 bg-rose-500/10 text-white'
-                      : 'border-white/10 bg-[#0B0D11] text-slate-400 hover:text-slate-200'
+                      ? 'border-blue-600 bg-blue-600/10 text-zinc-950 dark:text-white'
+                      : 'border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0B0C0E] text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
                   }`}
                 >
                   <HardDrive className="w-3.5 h-3.5 shrink-0" />
@@ -279,10 +284,10 @@ export function NewProjectWizardModal({
                   type="button"
                   disabled={!isSignedIn}
                   onClick={() => setCloudSynced(true)}
-                  className={`flex items-center gap-2 px-3 py-2.5 text-xs font-medium rounded-lg border transition-colors ${
+                  className={`flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-md border transition-colors ${
                     cloudSynced && isSignedIn
-                      ? 'border-rose-500 bg-rose-500/10 text-white'
-                      : 'border-white/10 bg-[#0B0D11] text-slate-400 hover:text-slate-200 disabled:opacity-45 disabled:cursor-not-allowed'
+                      ? 'border-blue-600 bg-blue-600/10 text-zinc-950 dark:text-white'
+                      : 'border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0B0C0E] text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 disabled:opacity-45 disabled:cursor-not-allowed'
                   }`}
                 >
                   <Cloud className="w-3.5 h-3.5 shrink-0" />
@@ -290,23 +295,23 @@ export function NewProjectWizardModal({
                 </button>
               </div>
               {!isSignedIn && (
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-zinc-500">
                   Sign in with Google on the Hub to enable cross-device cloud sync.
                 </p>
               )}
             </div>
 
-            <div className="pt-4 border-t border-white/[0.08] flex items-center justify-end gap-3">
+            <div className="pt-4 border-t border-zinc-200 dark:border-white/[0.08] flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 text-xs font-medium text-slate-300 hover:text-white border border-white/10 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="px-4 py-2 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white border border-zinc-200 dark:border-white/10 rounded-md transition-colors whitespace-nowrap shrink-0"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-rose-600 hover:bg-rose-500 text-white rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-950 rounded-md transition-colors whitespace-nowrap shrink-0"
               >
                 <Film className="w-3.5 h-3.5" />
                 Create Project

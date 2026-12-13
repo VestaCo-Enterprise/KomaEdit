@@ -247,9 +247,9 @@ export function BeatAudioPanel({
     : null;
 
   return (
-    <div className="flex flex-col h-full bg-[#13161D] border border-white/[0.08] rounded-xl overflow-hidden">
+    <div className="flex flex-col h-full bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/[0.08] rounded-xl overflow-hidden">
       {/* Sub-navigation tabs */}
-      <div className="px-3 py-2 border-b border-white/[0.08] bg-[#10131A] flex items-center gap-1">
+      <div className="px-3 py-2 border-b border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0E1014] flex items-center gap-1">
         {(
           [
             { id: 'beat', label: 'Beat Grid', icon: Music2 },
@@ -264,7 +264,9 @@ export function BeatAudioPanel({
               type="button"
               onClick={() => setSubTab(tab.id)}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap ${
-                subTab === tab.id ? 'bg-rose-600 text-white' : 'text-slate-400 hover:text-white'
+                subTab === tab.id
+                  ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
               }`}
             >
               <Icon className="w-3 h-3" />
@@ -276,12 +278,12 @@ export function BeatAudioPanel({
 
       <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
         {analysisNote && (
-          <div className="px-3 py-2 text-[11px] text-slate-200 bg-white/[0.05] border border-white/10 rounded-lg flex items-center justify-between gap-2">
+          <div className="px-3 py-2 text-[11px] text-zinc-800 dark:text-zinc-200 bg-zinc-100 dark:bg-white/[0.05] border border-zinc-200 dark:border-white/10 rounded-lg flex items-center justify-between gap-2">
             <span>{analysisNote}</span>
             <button
               type="button"
               onClick={() => setAnalysisNote(null)}
-              className="text-slate-400 hover:text-white"
+              className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white"
             >
               ×
             </button>
@@ -291,13 +293,13 @@ export function BeatAudioPanel({
         {subTab === 'beat' && (
           <>
             {/* Auto Beat & Section Detection */}
-            <div className="space-y-2.5 pb-3 border-b border-white/[0.06]">
-              <div className="text-xs font-semibold text-white">Auto Beat &amp; Section Detection</div>
+            <div className="space-y-2.5 pb-3 border-b border-zinc-200 dark:border-white/[0.06]">
+              <div className="text-xs font-semibold text-zinc-950 dark:text-white">Auto Beat &amp; Section Detection</div>
               <div className="flex gap-2">
                 <select
                   value={selectedAudioMediaId || audioAssets[0]?.id || ''}
                   onChange={(e) => setSelectedAudioMediaId(e.target.value)}
-                  className="flex-1 px-2.5 py-1.5 text-xs bg-[#0B0D11] border border-white/10 rounded-lg text-slate-200"
+                  className="flex-1 px-2.5 py-1.5 text-xs bg-zinc-50 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded-lg text-zinc-900 dark:text-zinc-200"
                 >
                   {audioAssets.length === 0 ? (
                     <option value="">No audio tracks in Media Bin</option>
@@ -313,7 +315,7 @@ export function BeatAudioPanel({
                   type="button"
                   disabled={analyzing || audioAssets.length === 0}
                   onClick={handleAnalyzeAudio}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-rose-600 hover:bg-rose-500 disabled:opacity-45 text-white rounded-lg whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white disabled:opacity-45 text-white dark:text-zinc-950 rounded-lg whitespace-nowrap"
                 >
                   {analyzing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                   Detect BPM
@@ -322,13 +324,13 @@ export function BeatAudioPanel({
             </div>
 
             {/* Manual BPM, Tap Tempo, Phase, Meter */}
-            <div className="space-y-3 pb-3 border-b border-white/[0.06]">
+            <div className="space-y-3 pb-3 border-b border-zinc-200 dark:border-white/[0.06]">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-white">Tempo &amp; Beat Grid</span>
+                <span className="text-xs font-semibold text-zinc-950 dark:text-white">Tempo &amp; Beat Grid</span>
                 <button
                   type="button"
                   onClick={handleTapTempo}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium bg-white/[0.08] hover:bg-rose-600 text-white rounded-md transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium bg-zinc-100 dark:bg-white/[0.08] hover:bg-blue-600 hover:text-white text-zinc-900 dark:text-white rounded-md transition-colors"
                 >
                   <Disc3 className="w-3 h-3" />
                   Tap Tempo {tapBpmPreview ? `(${tapBpmPreview})` : ''}
@@ -337,7 +339,7 @@ export function BeatAudioPanel({
 
               <div className="grid grid-cols-3 gap-2">
                 <div className="space-y-1">
-                  <label className="block text-[10px] text-slate-400">BPM</label>
+                  <label className="block text-[10px] text-zinc-500 dark:text-zinc-400">BPM</label>
                   <input
                     type="number"
                     min={30}
@@ -346,11 +348,11 @@ export function BeatAudioPanel({
                     onChange={(e) =>
                       onUpdateProject({ ...project, bpm: Number(e.target.value) || 128 }, false)
                     }
-                    className="w-full px-2 py-1 text-xs font-mono tabular-nums bg-[#0B0D11] border border-white/10 rounded text-white"
+                    className="w-full px-2 py-1 text-xs font-mono tabular-nums bg-zinc-50 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded text-zinc-900 dark:text-white"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-[10px] text-slate-400">Offset (s)</label>
+                  <label className="block text-[10px] text-zinc-500 dark:text-zinc-400">Offset (s)</label>
                   <input
                     type="number"
                     step={0.01}
@@ -360,17 +362,17 @@ export function BeatAudioPanel({
                     onChange={(e) =>
                       onUpdateProject({ ...project, beatOffsetSec: Number(e.target.value) || 0 }, false)
                     }
-                    className="w-full px-2 py-1 text-xs font-mono tabular-nums bg-[#0B0D11] border border-white/10 rounded text-white"
+                    className="w-full px-2 py-1 text-xs font-mono tabular-nums bg-zinc-50 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded text-zinc-900 dark:text-white"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-[10px] text-slate-400">Meter</label>
+                  <label className="block text-[10px] text-zinc-500 dark:text-zinc-400">Meter</label>
                   <select
                     value={beatsPerBar}
                     onChange={(e) =>
                       onUpdateProject({ ...project, beatsPerBar: Number(e.target.value) }, false)
                     }
-                    className="w-full px-2 py-1 text-xs font-mono tabular-nums bg-[#0B0D11] border border-white/10 rounded text-white"
+                    className="w-full px-2 py-1 text-xs font-mono tabular-nums bg-zinc-50 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded text-zinc-900 dark:text-white"
                   >
                     <option value={4}>4/4</option>
                     <option value={3}>3/4</option>
@@ -387,8 +389,8 @@ export function BeatAudioPanel({
                   }
                   className={`px-2.5 py-1 text-[11px] rounded border transition-colors ${
                     project.beatGridVisible
-                      ? 'bg-rose-500/15 border-rose-500/40 text-rose-300'
-                      : 'bg-[#0B0D11] border-white/10 text-slate-400'
+                      ? 'bg-blue-600/15 border-blue-600/40 text-blue-700 dark:text-blue-300'
+                      : 'bg-zinc-50 dark:bg-[#0B0C0E] border-zinc-200 dark:border-white/10 text-zinc-500 dark:text-zinc-400'
                   }`}
                 >
                   Grid {project.beatGridVisible ? 'Visible' : 'Hidden'}
@@ -400,8 +402,8 @@ export function BeatAudioPanel({
                   }
                   className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] rounded border transition-colors ${
                     project.snapToBeats
-                      ? 'bg-rose-500/15 border-rose-500/40 text-rose-300'
-                      : 'bg-[#0B0D11] border-white/10 text-slate-400'
+                      ? 'bg-blue-600/15 border-blue-600/40 text-blue-700 dark:text-blue-300'
+                      : 'bg-zinc-50 dark:bg-[#0B0C0E] border-zinc-200 dark:border-white/10 text-zinc-500 dark:text-zinc-400'
                   }`}
                 >
                   <Magnet className="w-3 h-3" />
@@ -410,7 +412,7 @@ export function BeatAudioPanel({
                 <button
                   type="button"
                   onClick={handleSnapCutsToBeats}
-                  className="ml-auto px-2.5 py-1 text-[11px] font-medium bg-white/[0.08] hover:bg-rose-600 text-white rounded transition-colors"
+                  className="ml-auto px-2.5 py-1 text-[11px] font-medium bg-zinc-100 dark:bg-white/[0.08] hover:bg-blue-600 hover:text-white text-zinc-900 dark:text-white rounded transition-colors"
                 >
                   Snap Cuts to Beats
                 </button>
@@ -418,8 +420,8 @@ export function BeatAudioPanel({
             </div>
 
             {/* Tempo Change Mid-Song */}
-            <div className="space-y-2 pb-3 border-b border-white/[0.06]">
-              <div className="text-xs font-semibold text-white">Mid-Song Tempo Changes</div>
+            <div className="space-y-2 pb-3 border-b border-zinc-200 dark:border-white/[0.06]">
+              <div className="text-xs font-semibold text-zinc-950 dark:text-white">Mid-Song Tempo Changes</div>
               <div className="flex items-center gap-2">
                 <input
                   type="number"
@@ -427,15 +429,15 @@ export function BeatAudioPanel({
                   max={300}
                   value={newTempoBpm}
                   onChange={(e) => setNewTempoBpm(Number(e.target.value) || 140)}
-                  className="w-20 px-2 py-1 text-xs font-mono tabular-nums bg-[#0B0D11] border border-white/10 rounded text-white"
+                  className="w-20 px-2 py-1 text-xs font-mono tabular-nums bg-zinc-50 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded text-zinc-900 dark:text-white"
                 />
-                <span className="text-[11px] text-slate-400 font-mono tabular-nums">
+                <span className="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono tabular-nums">
                   BPM @ {currentTime.toFixed(2)}s
                 </span>
                 <button
                   type="button"
                   onClick={handleAddTempoChange}
-                  className="ml-auto inline-flex items-center gap-1 px-2.5 py-1 text-[11px] bg-white/[0.08] hover:bg-white/15 text-white rounded"
+                  className="ml-auto inline-flex items-center gap-1 px-2.5 py-1 text-[11px] bg-zinc-100 dark:bg-white/[0.08] hover:bg-zinc-200 dark:hover:bg-white/15 text-zinc-900 dark:text-white rounded"
                 >
                   <Plus className="w-3 h-3" />
                   Add Tempo
@@ -446,12 +448,12 @@ export function BeatAudioPanel({
                   {tempoMarkers.map((tm) => (
                     <div
                       key={tm.id}
-                      className="flex items-center justify-between text-[11px] px-2 py-1 bg-[#0B0D11] rounded border border-white/[0.06]"
+                      className="flex items-center justify-between text-[11px] px-2 py-1 bg-zinc-50 dark:bg-[#0B0C0E] rounded border border-zinc-200 dark:border-white/[0.06]"
                     >
                       <button
                         type="button"
                         onClick={() => onSeek(tm.time)}
-                        className="font-mono tabular-nums text-slate-200 hover:text-rose-400"
+                        className="font-mono tabular-nums text-zinc-800 dark:text-zinc-200 hover:text-blue-600 dark:hover:text-blue-400"
                       >
                         {tm.time.toFixed(2)}s → {tm.bpm} BPM
                       </button>
@@ -463,7 +465,7 @@ export function BeatAudioPanel({
                             true,
                           )
                         }
-                        className="text-slate-500 hover:text-red-400"
+                        className="text-zinc-400 hover:text-red-500"
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
@@ -476,12 +478,12 @@ export function BeatAudioPanel({
             {/* Beat-Synced FX & Transitions for Selected Clip */}
             {primaryClip && (
               <div className="space-y-2.5">
-                <div className="text-xs font-semibold text-white">
-                  Beat-Synced Clip Triggers · <span className="text-rose-400">{primaryClip.name}</span>
+                <div className="text-xs font-semibold text-zinc-950 dark:text-white">
+                  Beat-Synced Clip Triggers · <span className="text-blue-600 dark:text-blue-400">{primaryClip.name}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
-                    <label className="block text-[10px] text-slate-400">Beat Transition</label>
+                    <label className="block text-[10px] text-zinc-500 dark:text-zinc-400">Beat Transition</label>
                     <select
                       value={primaryClip.transform?.beatTransition || 'none'}
                       onChange={(e) => {
@@ -504,7 +506,7 @@ export function BeatAudioPanel({
                           true,
                         );
                       }}
-                      className="w-full px-2 py-1 text-xs bg-[#0B0D11] border border-white/10 rounded text-white"
+                      className="w-full px-2 py-1 text-xs bg-zinc-50 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded text-zinc-900 dark:text-white"
                     >
                       <option value="none">None</option>
                       <option value="flash">Flash Cut</option>
@@ -535,8 +537,8 @@ export function BeatAudioPanel({
                       }}
                       className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded border transition-colors ${
                         primaryClip.transform?.beatPulseEnabled
-                          ? 'bg-rose-600 border-rose-500 text-white'
-                          : 'bg-[#0B0D11] border-white/10 text-slate-300'
+                          ? 'bg-blue-600 border-blue-600 text-white'
+                          : 'bg-zinc-50 dark:bg-[#0B0C0E] border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-300'
                       }`}
                     >
                       <Zap className="w-3 h-3" />
@@ -552,13 +554,13 @@ export function BeatAudioPanel({
         {subTab === 'lyrics' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-white">SRT / VTT Subtitles &amp; Lyrics</span>
+              <span className="text-xs font-semibold text-zinc-950 dark:text-white">SRT / VTT Subtitles &amp; Lyrics</span>
               <button
                 type="button"
                 onClick={() => srtInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium bg-[#0B0D11] hover:bg-white/5 border border-white/10 text-slate-200 rounded-md"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium bg-zinc-50 dark:bg-[#0B0C0E] hover:bg-zinc-100 dark:hover:bg-white/5 border border-zinc-200 dark:border-white/10 text-zinc-800 dark:text-zinc-200 rounded-md"
               >
-                <Upload className="w-3 h-3 text-rose-400" />
+                <Upload className="w-3 h-3 text-blue-600 dark:text-blue-400" />
                 Import SRT/VTT
               </button>
               <input
@@ -574,8 +576,8 @@ export function BeatAudioPanel({
             </div>
 
             {/* Lyric Sync Tapper */}
-            <div className="space-y-2 p-2.5 bg-[#0B0D11] border border-white/[0.08] rounded-lg">
-              <label className="block text-[11px] text-slate-300 font-medium">
+            <div className="space-y-2 p-2.5 bg-zinc-50 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/[0.08] rounded-lg">
+              <label className="block text-[11px] text-zinc-700 dark:text-zinc-300 font-medium">
                 Live Lyric Sync Tool
               </label>
               {lyricQueue.length === 0 ? (
@@ -585,34 +587,34 @@ export function BeatAudioPanel({
                     value={lyricDraft}
                     onChange={(e) => setLyricDraft(e.target.value)}
                     placeholder="Paste lyrics (one line per cue)..."
-                    className="w-full px-2.5 py-1.5 text-xs bg-[#13161D] border border-white/10 rounded text-white placeholder:text-slate-500 focus:outline-none focus:border-rose-500"
+                    className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/10 rounded text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-blue-600"
                   />
                   <button
                     type="button"
                     disabled={!lyricDraft.trim()}
                     onClick={handleLoadLyricLines}
-                    className="w-full py-1.5 text-xs font-medium bg-white/[0.08] hover:bg-rose-600 disabled:opacity-40 text-white rounded transition-colors"
+                    className="w-full py-1.5 text-xs font-medium bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white disabled:opacity-40 text-white dark:text-zinc-950 rounded transition-colors"
                   >
                     Queue Lines for Tap Sync
                   </button>
                 </>
               ) : (
                 <div className="space-y-2">
-                  <div className="text-xs text-rose-300 font-medium truncate">
+                  <div className="text-xs text-blue-600 dark:text-blue-300 font-medium truncate">
                     Next: &ldquo;{lyricQueue[0]}&rdquo;
                   </div>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={handleStampNextLyric}
-                      className="flex-1 py-1.5 text-xs font-medium bg-rose-600 hover:bg-rose-500 text-white rounded"
+                      className="flex-1 py-1.5 text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white rounded"
                     >
                       Stamp @ {currentTime.toFixed(2)}s ({lyricQueue.length} left)
                     </button>
                     <button
                       type="button"
                       onClick={() => setLyricQueue([])}
-                      className="px-2.5 py-1.5 text-xs text-slate-400 hover:text-white border border-white/10 rounded"
+                      className="px-2.5 py-1.5 text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white border border-zinc-200 dark:border-white/10 rounded"
                     >
                       Clear
                     </button>
@@ -623,11 +625,11 @@ export function BeatAudioPanel({
 
             {/* Synced Cues List */}
             <div className="space-y-1.5">
-              <div className="text-[11px] text-slate-400">
+              <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
                 Synced Cues ({lyricMarkers.length})
               </div>
               {lyricMarkers.length === 0 ? (
-                <div className="text-xs text-slate-500 py-4 text-center">
+                <div className="text-xs text-zinc-500 py-4 text-center">
                   No lyric cues yet. Import an .srt/.vtt file or queue lyrics above.
                 </div>
               ) : (
@@ -635,13 +637,13 @@ export function BeatAudioPanel({
                   {lyricMarkers.map((cue) => (
                     <div
                       key={cue.id}
-                      className="p-2 bg-[#0B0D11] border border-white/[0.06] rounded-lg space-y-1"
+                      className="p-2 bg-zinc-50 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/[0.06] rounded-lg space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2 text-[11px]">
                         <button
                           type="button"
                           onClick={() => onSeek(cue.time)}
-                          className="font-mono tabular-nums text-rose-400 hover:underline"
+                          className="font-mono tabular-nums text-blue-600 dark:text-blue-400 hover:underline"
                         >
                           {cue.time.toFixed(2)}s – {(cue.endTime || cue.time + 2).toFixed(2)}s
                         </button>
@@ -660,7 +662,7 @@ export function BeatAudioPanel({
                               )
                             }
                             className={`text-[10px] px-1.5 py-0.5 rounded ${
-                              cue.karaoke ? 'bg-amber-500/20 text-amber-300' : 'text-slate-500'
+                              cue.karaoke ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300' : 'text-zinc-400'
                             }`}
                           >
                             Karaoke
@@ -676,13 +678,13 @@ export function BeatAudioPanel({
                                 true,
                               )
                             }
-                            className="text-slate-500 hover:text-red-400"
+                            className="text-zinc-400 hover:text-red-500"
                           >
                             <Trash2 className="w-3 h-3" />
                           </button>
                         </div>
                       </div>
-                      <div className="text-xs text-slate-200">{cue.commentText || cue.label}</div>
+                      <div className="text-xs text-zinc-800 dark:text-zinc-200">{cue.commentText || cue.label}</div>
                     </div>
                   ))}
                 </div>
@@ -694,13 +696,13 @@ export function BeatAudioPanel({
         {subTab === 'dsp' && (
           <div className="space-y-3.5">
             {!primaryAudioClip ? (
-              <div className="text-xs text-slate-400 py-6 text-center">
+              <div className="text-xs text-zinc-500 dark:text-zinc-400 py-6 text-center">
                 Add or select an audio clip on the timeline to adjust Gain, Pan, EQ, Compression, Pitch, and Ducking.
               </div>
             ) : (
               <>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-white truncate">
+                  <span className="text-xs font-semibold text-zinc-950 dark:text-white truncate">
                     DSP · {primaryAudioClip.name}
                   </span>
                   {audioTrack && (
@@ -721,8 +723,8 @@ export function BeatAudioPanel({
                       }
                       className={`text-[10px] px-2 py-0.5 rounded border ${
                         audioTrack.isDuckingSource
-                          ? 'bg-sky-500/20 border-sky-500/40 text-sky-300'
-                          : 'bg-[#0B0D11] border-white/10 text-slate-400'
+                          ? 'bg-blue-600/15 border-blue-600/40 text-blue-700 dark:text-blue-300'
+                          : 'bg-zinc-50 dark:bg-[#0B0C0E] border-zinc-200 dark:border-white/10 text-zinc-500 dark:text-zinc-400'
                       }`}
                     >
                       {audioTrack.isDuckingSource ? 'Dialogue Trigger' : 'Mark Dialogue'}
@@ -734,8 +736,8 @@ export function BeatAudioPanel({
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <div className="flex justify-between text-[11px] font-mono tabular-nums">
-                      <span className="text-slate-400">Gain</span>
-                      <span className="text-white">{audioCfg.gainDb > 0 ? `+${audioCfg.gainDb}` : audioCfg.gainDb} dB</span>
+                      <span className="text-zinc-500 dark:text-zinc-400">Gain</span>
+                      <span className="text-zinc-950 dark:text-white">{audioCfg.gainDb > 0 ? `+${audioCfg.gainDb}` : audioCfg.gainDb} dB</span>
                     </div>
                     <input
                       type="range"
@@ -744,13 +746,13 @@ export function BeatAudioPanel({
                       step={1}
                       value={audioCfg.gainDb}
                       onChange={(e) => updateAudioSettings({ gainDb: Number(e.target.value) })}
-                      className="w-full accent-rose-500"
+                      className="w-full accent-blue-600"
                     />
                   </div>
                   <div className="space-y-1">
                     <div className="flex justify-between text-[11px] font-mono tabular-nums">
-                      <span className="text-slate-400">Pan</span>
-                      <span className="text-white">
+                      <span className="text-zinc-500 dark:text-zinc-400">Pan</span>
+                      <span className="text-zinc-950 dark:text-white">
                         {audioCfg.pan === 0
                           ? 'Center'
                           : audioCfg.pan < 0
@@ -765,7 +767,7 @@ export function BeatAudioPanel({
                       step={0.05}
                       value={audioCfg.pan}
                       onChange={(e) => updateAudioSettings({ pan: Number(e.target.value) })}
-                      className="w-full accent-rose-500"
+                      className="w-full accent-blue-600"
                     />
                   </div>
                 </div>
@@ -773,7 +775,7 @@ export function BeatAudioPanel({
                 {/* Fades & Curve */}
                 <div className="grid grid-cols-3 gap-2">
                   <div className="space-y-1">
-                    <label className="block text-[10px] text-slate-400">Fade In (s)</label>
+                    <label className="block text-[10px] text-zinc-500 dark:text-zinc-400">Fade In (s)</label>
                     <input
                       type="number"
                       min={0}
@@ -781,11 +783,11 @@ export function BeatAudioPanel({
                       step={0.1}
                       value={audioCfg.fadeInSec}
                       onChange={(e) => updateAudioSettings({ fadeInSec: Number(e.target.value) || 0 })}
-                      className="w-full px-2 py-1 text-xs font-mono tabular-nums bg-[#0B0D11] border border-white/10 rounded text-white"
+                      className="w-full px-2 py-1 text-xs font-mono tabular-nums bg-zinc-50 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded text-zinc-900 dark:text-white"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-[10px] text-slate-400">Fade Out (s)</label>
+                    <label className="block text-[10px] text-zinc-500 dark:text-zinc-400">Fade Out (s)</label>
                     <input
                       type="number"
                       min={0}
@@ -793,11 +795,11 @@ export function BeatAudioPanel({
                       step={0.1}
                       value={audioCfg.fadeOutSec}
                       onChange={(e) => updateAudioSettings({ fadeOutSec: Number(e.target.value) || 0 })}
-                      className="w-full px-2 py-1 text-xs font-mono tabular-nums bg-[#0B0D11] border border-white/10 rounded text-white"
+                      className="w-full px-2 py-1 text-xs font-mono tabular-nums bg-zinc-50 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded text-zinc-900 dark:text-white"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-[10px] text-slate-400">Curve</label>
+                    <label className="block text-[10px] text-zinc-500 dark:text-zinc-400">Curve</label>
                     <select
                       value={audioCfg.fadeCurve}
                       onChange={(e) =>
@@ -805,7 +807,7 @@ export function BeatAudioPanel({
                           fadeCurve: e.target.value as ClipAudioSettings['fadeCurve'],
                         })
                       }
-                      className="w-full px-1.5 py-1 text-xs bg-[#0B0D11] border border-white/10 rounded text-white"
+                      className="w-full px-1.5 py-1 text-xs bg-zinc-50 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded text-zinc-900 dark:text-white"
                     >
                       <option value="linear">Linear</option>
                       <option value="exponential">Exp</option>
@@ -815,8 +817,8 @@ export function BeatAudioPanel({
                 </div>
 
                 {/* 3-Band EQ */}
-                <div className="space-y-1.5 pt-2 border-t border-white/[0.06]">
-                  <span className="text-[11px] font-medium text-slate-300">3-Band Parametric EQ</span>
+                <div className="space-y-1.5 pt-2 border-t border-zinc-200 dark:border-white/[0.06]">
+                  <span className="text-[11px] font-medium text-zinc-700 dark:text-zinc-300">3-Band Parametric EQ</span>
                   <div className="grid grid-cols-3 gap-2">
                     {(
                       [
@@ -827,8 +829,8 @@ export function BeatAudioPanel({
                     ).map((band) => (
                       <div key={band.key} className="space-y-1">
                         <div className="flex justify-between text-[10px] font-mono tabular-nums">
-                          <span className="text-slate-400">{band.label}</span>
-                          <span className="text-slate-200">{audioCfg[band.key]}dB</span>
+                          <span className="text-zinc-500 dark:text-zinc-400">{band.label}</span>
+                          <span className="text-zinc-900 dark:text-zinc-200">{audioCfg[band.key]}dB</span>
                         </div>
                         <input
                           type="range"
@@ -837,7 +839,7 @@ export function BeatAudioPanel({
                           step={1}
                           value={audioCfg[band.key]}
                           onChange={(e) => updateAudioSettings({ [band.key]: Number(e.target.value) })}
-                          className="w-full accent-sky-400"
+                          className="w-full accent-blue-600"
                         />
                       </div>
                     ))}
@@ -845,11 +847,11 @@ export function BeatAudioPanel({
                 </div>
 
                 {/* Pitch Shift & Time Stretch */}
-                <div className="grid grid-cols-2 gap-3 pt-2 border-t border-white/[0.06]">
+                <div className="grid grid-cols-2 gap-3 pt-2 border-t border-zinc-200 dark:border-white/[0.06]">
                   <div className="space-y-1">
                     <div className="flex justify-between text-[11px] font-mono tabular-nums">
-                      <span className="text-slate-400">Pitch Shift</span>
-                      <span className="text-white">{audioCfg.pitchShiftSemitones} st</span>
+                      <span className="text-zinc-500 dark:text-zinc-400">Pitch Shift</span>
+                      <span className="text-zinc-950 dark:text-white">{audioCfg.pitchShiftSemitones} st</span>
                     </div>
                     <input
                       type="range"
@@ -860,13 +862,13 @@ export function BeatAudioPanel({
                       onChange={(e) =>
                         updateAudioSettings({ pitchShiftSemitones: Number(e.target.value) })
                       }
-                      className="w-full accent-rose-500"
+                      className="w-full accent-blue-600"
                     />
                   </div>
                   <div className="space-y-1">
                     <div className="flex justify-between text-[11px] font-mono tabular-nums">
-                      <span className="text-slate-400">Time Stretch</span>
-                      <span className="text-white">{audioCfg.timeStretchRate.toFixed(2)}×</span>
+                      <span className="text-zinc-500 dark:text-zinc-400">Time Stretch</span>
+                      <span className="text-zinc-950 dark:text-white">{audioCfg.timeStretchRate.toFixed(2)}×</span>
                     </div>
                     <input
                       type="range"
@@ -877,17 +879,17 @@ export function BeatAudioPanel({
                       onChange={(e) =>
                         updateAudioSettings({ timeStretchRate: Number(e.target.value) })
                       }
-                      className="w-full accent-rose-500"
+                      className="w-full accent-blue-600"
                     />
                   </div>
                 </div>
 
                 {/* Compressor, Noise Reduction, Ducking */}
-                <div className="space-y-2 pt-2 border-t border-white/[0.06]">
+                <div className="space-y-2 pt-2 border-t border-zinc-200 dark:border-white/[0.06]">
                   <div className="space-y-1">
                     <div className="flex justify-between text-[11px] font-mono tabular-nums">
-                      <span className="text-slate-400">Noise Reduction</span>
-                      <span className="text-white">{audioCfg.noiseReduction}%</span>
+                      <span className="text-zinc-500 dark:text-zinc-400">Noise Reduction</span>
+                      <span className="text-zinc-950 dark:text-white">{audioCfg.noiseReduction}%</span>
                     </div>
                     <input
                       type="range"
@@ -898,7 +900,7 @@ export function BeatAudioPanel({
                       onChange={(e) =>
                         updateAudioSettings({ noiseReduction: Number(e.target.value) })
                       }
-                      className="w-full accent-sky-400"
+                      className="w-full accent-blue-600"
                     />
                   </div>
 
@@ -910,8 +912,8 @@ export function BeatAudioPanel({
                       }
                       className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-[11px] rounded border transition-colors ${
                         audioCfg.compressorEnabled
-                          ? 'bg-sky-500/20 border-sky-500/40 text-sky-200'
-                          : 'bg-[#0B0D11] border-white/10 text-slate-400'
+                          ? 'bg-blue-600/15 border-blue-600/40 text-blue-700 dark:text-blue-200'
+                          : 'bg-zinc-50 dark:bg-[#0B0C0E] border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-400'
                       }`}
                     >
                       <Activity className="w-3 h-3" />
@@ -922,8 +924,8 @@ export function BeatAudioPanel({
                       onClick={() => updateAudioSettings({ duckingEnabled: !audioCfg.duckingEnabled })}
                       className={`px-2.5 py-1.5 text-[11px] rounded border transition-colors ${
                         audioCfg.duckingEnabled
-                          ? 'bg-rose-500/20 border-rose-500/40 text-rose-200'
-                          : 'bg-[#0B0D11] border-white/10 text-slate-400'
+                          ? 'bg-blue-600/15 border-blue-600/40 text-blue-700 dark:text-blue-200'
+                          : 'bg-zinc-50 dark:bg-[#0B0C0E] border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-400'
                       }`}
                     >
                       Auto-Duck Music

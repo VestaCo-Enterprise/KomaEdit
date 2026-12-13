@@ -230,9 +230,9 @@ export function TransformPanel({
   }).join(' ');
 
   return (
-    <div className="flex flex-col h-full bg-[#13161D] border border-white/[0.08] rounded-xl overflow-hidden">
+    <div className="flex flex-col h-full bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/[0.08] rounded-xl overflow-hidden">
       {/* Sub-tabs */}
-      <div className="px-3 py-2 border-b border-white/[0.08] bg-[#10131A] flex items-center gap-1">
+      <div className="px-3 py-2 border-b border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0E1014] flex items-center gap-1">
         {(
           [
             { id: 'motion', label: 'Motion & Crop', icon: Move },
@@ -247,7 +247,9 @@ export function TransformPanel({
               type="button"
               onClick={() => setSubTab(tab.id)}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap ${
-                subTab === tab.id ? 'bg-rose-600 text-white' : 'text-slate-400 hover:text-white'
+                subTab === tab.id
+                  ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
               }`}
             >
               <Icon className="w-3 h-3" />
@@ -259,10 +261,10 @@ export function TransformPanel({
 
       <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
         {/* Aspect Ratio Presets (Always available) */}
-        <div className="space-y-1.5 pb-3 border-b border-white/[0.06]">
+        <div className="space-y-1.5 pb-3 border-b border-zinc-200 dark:border-white/[0.06]">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-slate-300">Canvas Aspect Ratio</span>
-            <span className="text-[10px] font-mono tabular-nums text-slate-400">
+            <span className="text-[11px] font-medium text-zinc-700 dark:text-zinc-300">Canvas Aspect Ratio</span>
+            <span className="text-[10px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
               {project.settings.width}×{project.settings.height}
             </span>
           </div>
@@ -281,8 +283,8 @@ export function TransformPanel({
                   }
                   className={`py-1 text-[10px] font-mono rounded border transition-colors ${
                     active
-                      ? 'bg-rose-600 border-rose-500 text-white'
-                      : 'bg-[#0B0D11] border-white/10 text-slate-300 hover:text-white'
+                      ? 'bg-zinc-900 dark:bg-zinc-100 border-zinc-900 dark:border-zinc-100 text-white dark:text-zinc-950 font-semibold'
+                      : 'bg-zinc-50 dark:bg-[#0B0C0E] border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white'
                   }`}
                 >
                   {ap.label}
@@ -293,8 +295,8 @@ export function TransformPanel({
         </div>
 
         {!visualClip ? (
-          <div className="text-xs text-slate-400 py-8 text-center space-y-1.5">
-            <Sliders className="w-5 h-5 text-slate-600 mx-auto" />
+          <div className="text-xs text-zinc-500 dark:text-zinc-400 py-8 text-center space-y-1.5">
+            <Sliders className="w-5 h-5 text-zinc-400 dark:text-zinc-600 mx-auto" />
             <div>Select a video, image, or text clip on the timeline to edit transforms, keyframes, speed ramps, masks, and chroma/luma keying.</div>
           </div>
         ) : (
@@ -302,8 +304,8 @@ export function TransformPanel({
             {/* Clip Target Header + Reset */}
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <div className="text-xs font-semibold text-white truncate">{visualClip.name}</div>
-                <div className="text-[10px] font-mono tabular-nums text-slate-400">
+                <div className="text-xs font-semibold text-zinc-950 dark:text-white truncate">{visualClip.name}</div>
+                <div className="text-[10px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
                   Local t={clipLocalTime.toFixed(2)}s · {allKeyframes.length} keyframes
                 </div>
               </div>
@@ -311,7 +313,7 @@ export function TransformPanel({
                 type="button"
                 onClick={() => updateTransform(DEFAULT_CLIP_TRANSFORM, true)}
                 title="Reset all transforms"
-                className="inline-flex items-center gap-1 px-2 py-1 text-[10px] bg-[#0B0D11] hover:bg-white/5 border border-white/10 text-slate-300 rounded"
+                className="inline-flex items-center gap-1 px-2 py-1 text-[10px] bg-zinc-100 dark:bg-[#0B0C0E] hover:bg-zinc-200 dark:hover:bg-white/5 border border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-300 rounded"
               >
                 <RotateCcw className="w-3 h-3" />
                 Reset
@@ -321,12 +323,12 @@ export function TransformPanel({
             {subTab === 'motion' && (
               <div className="space-y-4">
                 {/* Keyframe Default Easing */}
-                <div className="flex items-center justify-between gap-2 bg-[#0B0D11] border border-white/[0.08] rounded-lg px-2.5 py-1.5">
-                  <span className="text-[10px] text-slate-400">Keyframe Easing</span>
+                <div className="flex items-center justify-between gap-2 bg-zinc-50 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/[0.08] rounded-lg px-2.5 py-1.5">
+                  <span className="text-[10px] text-zinc-500 dark:text-zinc-400">Keyframe Easing</span>
                   <select
                     value={selectedEasing}
                     onChange={(e) => setSelectedEasing(e.target.value as EasingMode)}
-                    className="px-2 py-0.5 text-[11px] bg-[#13161D] border border-white/10 rounded text-white"
+                    className="px-2 py-0.5 text-[11px] bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/10 rounded text-zinc-900 dark:text-white"
                   >
                     <option value="linear">Linear</option>
                     <option value="ease-in">Ease In</option>
@@ -358,15 +360,15 @@ export function TransformPanel({
                               title={kfHit ? 'Remove keyframe at playhead' : 'Add keyframe at playhead'}
                               className={`p-0.5 rounded transition-colors ${
                                 kfHit
-                                  ? 'text-amber-400 bg-amber-500/15'
-                                  : 'text-slate-500 hover:text-white'
+                                  ? 'text-amber-500 dark:text-amber-400 bg-amber-500/15'
+                                  : 'text-zinc-400 dark:text-zinc-500 hover:text-zinc-950 dark:hover:text-white'
                               }`}
                             >
                               <Diamond className="w-3 h-3" />
                             </button>
-                            <span className="text-slate-300">{row.label}</span>
+                            <span className="text-zinc-700 dark:text-zinc-300">{row.label}</span>
                           </div>
-                          <span className="font-mono tabular-nums text-white">
+                          <span className="font-mono tabular-nums text-zinc-950 dark:text-white">
                             {row.prop === 'scale' ? row.val.toFixed(2) : Math.round(row.val)}
                             {row.unit}
                           </span>
@@ -378,7 +380,7 @@ export function TransformPanel({
                           step={row.step}
                           value={row.val}
                           onChange={(e) => updateTransform({ [row.prop]: Number(e.target.value) })}
-                          className="w-full accent-rose-500"
+                          className="w-full accent-blue-600"
                         />
                       </div>
                     );
@@ -386,9 +388,9 @@ export function TransformPanel({
                 </div>
 
                 {/* Anchor Point, Fit Mode & Flip */}
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/[0.06]">
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-zinc-200 dark:border-white/[0.06]">
                   <div className="space-y-1">
-                    <label className="block text-[10px] text-slate-400">Anchor X / Y (%)</label>
+                    <label className="block text-[10px] text-zinc-500 dark:text-zinc-400">Anchor X / Y (%)</label>
                     <div className="flex gap-1">
                       <input
                         type="number"
@@ -396,7 +398,7 @@ export function TransformPanel({
                         max={100}
                         value={transform.anchorX}
                         onChange={(e) => updateTransform({ anchorX: Number(e.target.value) })}
-                        className="w-1/2 px-1.5 py-1 text-xs font-mono tabular-nums bg-[#0B0D11] border border-white/10 rounded text-white"
+                        className="w-1/2 px-1.5 py-1 text-xs font-mono tabular-nums bg-zinc-50 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded text-zinc-900 dark:text-white"
                       />
                       <input
                         type="number"
@@ -404,18 +406,18 @@ export function TransformPanel({
                         max={100}
                         value={transform.anchorY}
                         onChange={(e) => updateTransform({ anchorY: Number(e.target.value) })}
-                        className="w-1/2 px-1.5 py-1 text-xs font-mono tabular-nums bg-[#0B0D11] border border-white/10 rounded text-white"
+                        className="w-1/2 px-1.5 py-1 text-xs font-mono tabular-nums bg-zinc-50 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded text-zinc-900 dark:text-white"
                       />
                     </div>
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-[10px] text-slate-400">Fit / Crop-to-Fill</label>
+                    <label className="block text-[10px] text-zinc-500 dark:text-zinc-400">Fit / Crop-to-Fill</label>
                     <select
                       value={transform.fitMode}
                       onChange={(e) =>
                         updateTransform({ fitMode: e.target.value as ClipTransform['fitMode'] }, true)
                       }
-                      className="w-full px-2 py-1 text-xs bg-[#0B0D11] border border-white/10 rounded text-white"
+                      className="w-full px-2 py-1 text-xs bg-zinc-50 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded text-zinc-900 dark:text-white"
                     >
                       <option value="contain">Contain (Fit)</option>
                       <option value="cover">Crop-to-Fill</option>
@@ -430,8 +432,8 @@ export function TransformPanel({
                     onClick={() => updateTransform({ flipH: !transform.flipH }, true)}
                     className={`inline-flex items-center justify-center gap-1.5 py-1.5 text-[11px] rounded border ${
                       transform.flipH
-                        ? 'bg-rose-600 border-rose-500 text-white'
-                        : 'bg-[#0B0D11] border-white/10 text-slate-300'
+                        ? 'bg-blue-600 border-blue-600 text-white'
+                        : 'bg-zinc-50 dark:bg-[#0B0C0E] border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-300'
                     }`}
                   >
                     <FlipHorizontal className="w-3.5 h-3.5" />
@@ -442,8 +444,8 @@ export function TransformPanel({
                     onClick={() => updateTransform({ flipV: !transform.flipV }, true)}
                     className={`inline-flex items-center justify-center gap-1.5 py-1.5 text-[11px] rounded border ${
                       transform.flipV
-                        ? 'bg-rose-600 border-rose-500 text-white'
-                        : 'bg-[#0B0D11] border-white/10 text-slate-300'
+                        ? 'bg-blue-600 border-blue-600 text-white'
+                        : 'bg-zinc-50 dark:bg-[#0B0C0E] border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-300'
                     }`}
                   >
                     <FlipVertical className="w-3.5 h-3.5" />
@@ -452,9 +454,9 @@ export function TransformPanel({
                 </div>
 
                 {/* Crop Tool & PiP/Split-Screen Layouts */}
-                <div className="space-y-2 pt-2 border-t border-white/[0.06]">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
-                    <Crop className="w-3.5 h-3.5 text-rose-400" />
+                <div className="space-y-2 pt-2 border-t border-zinc-200 dark:border-white/[0.06]">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-950 dark:text-white">
+                    <Crop className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                     Crop &amp; Split-Screen / PiP
                   </div>
                   <div className="grid grid-cols-4 gap-1">
@@ -463,7 +465,7 @@ export function TransformPanel({
                         key={lp.id}
                         type="button"
                         onClick={() => updateTransform(getLayoutPresetPatch(lp.id), true)}
-                        className="py-1 text-[10px] bg-[#0B0D11] hover:bg-white/10 border border-white/10 text-slate-200 rounded transition-colors truncate px-1"
+                        className="py-1 text-[10px] bg-zinc-50 dark:bg-[#0B0C0E] hover:bg-zinc-200 dark:hover:bg-white/10 border border-zinc-200 dark:border-white/10 text-zinc-800 dark:text-zinc-200 rounded transition-colors truncate px-1"
                       >
                         {lp.label}
                       </button>
@@ -479,7 +481,7 @@ export function TransformPanel({
                       ] as const
                     ).map((cRow) => (
                       <div key={cRow.key} className="space-y-0.5">
-                        <div className="flex justify-between text-[10px] font-mono tabular-nums text-slate-400">
+                        <div className="flex justify-between text-[10px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
                           <span>{cRow.label}</span>
                           <span>{transform[cRow.key]}%</span>
                         </div>
@@ -489,7 +491,7 @@ export function TransformPanel({
                           max={45}
                           value={transform[cRow.key]}
                           onChange={(e) => updateTransform({ [cRow.key]: Number(e.target.value) })}
-                          className="w-full accent-sky-400"
+                          className="w-full accent-blue-600"
                         />
                       </div>
                     ))}
@@ -498,20 +500,20 @@ export function TransformPanel({
 
                 {/* Keyframe List & Curve Editor */}
                 {allKeyframes.length > 0 && (
-                  <div className="space-y-1.5 pt-2 border-t border-white/[0.06]">
-                    <div className="text-[11px] font-medium text-slate-300">
+                  <div className="space-y-1.5 pt-2 border-t border-zinc-200 dark:border-white/[0.06]">
+                    <div className="text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
                       Keyframes ({allKeyframes.length})
                     </div>
                     <div className="space-y-1 max-h-36 overflow-y-auto">
                       {allKeyframes.map(({ prop, point }) => (
                         <div
                           key={point.id}
-                          className="flex items-center justify-between gap-2 px-2 py-1 bg-[#0B0D11] border border-white/[0.06] rounded text-[10px]"
+                          className="flex items-center justify-between gap-2 px-2 py-1 bg-zinc-50 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/[0.06] rounded text-[10px]"
                         >
                           <button
                             type="button"
                             onClick={() => onSeek(visualClip.startTime + point.time)}
-                            className="font-mono tabular-nums text-amber-300 hover:underline truncate"
+                            className="font-mono tabular-nums text-blue-600 dark:text-amber-300 hover:underline truncate"
                           >
                             {prop} @ {point.time.toFixed(2)}s = {point.value}
                           </button>
@@ -521,7 +523,7 @@ export function TransformPanel({
                               onChange={(e) =>
                                 handleUpdateKeyframeEasing(prop, point.id, e.target.value as EasingMode)
                               }
-                              className="bg-[#13161D] border border-white/10 rounded px-1 py-0.5 text-[10px] text-slate-200"
+                              className="bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/10 rounded px-1 py-0.5 text-[10px] text-zinc-800 dark:text-zinc-200"
                             >
                               <option value="linear">Lin</option>
                               <option value="ease-in">In</option>
@@ -532,7 +534,7 @@ export function TransformPanel({
                             <button
                               type="button"
                               onClick={() => handleDeleteKeyframe(prop, point.id)}
-                              className="text-slate-500 hover:text-red-400"
+                              className="text-zinc-400 hover:text-red-500"
                             >
                               <Trash2 className="w-3 h-3" />
                             </button>
@@ -548,21 +550,21 @@ export function TransformPanel({
             {subTab === 'time' && (
               <div className="space-y-4">
                 {/* Speed, Speed Ramp & Time Remap Curve */}
-                <div className="space-y-2.5 pb-3 border-b border-white/[0.06]">
+                <div className="space-y-2.5 pb-3 border-b border-zinc-200 dark:border-white/[0.06]">
                   <div className="flex items-center justify-between text-[11px]">
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => toggleKeyframe('speed', transform.speed)}
                         className={`p-0.5 rounded ${
-                          hasKeyframeNear('speed') ? 'text-amber-400 bg-amber-500/15' : 'text-slate-500 hover:text-white'
+                          hasKeyframeNear('speed') ? 'text-amber-500 dark:text-amber-400 bg-amber-500/15' : 'text-zinc-400 dark:text-zinc-500 hover:text-zinc-950 dark:hover:text-white'
                         }`}
                       >
                         <Diamond className="w-3 h-3" />
                       </button>
-                      <span className="font-medium text-white">Playback Speed</span>
+                      <span className="font-medium text-zinc-950 dark:text-white">Playback Speed</span>
                     </div>
-                    <span className="font-mono tabular-nums text-rose-400">
+                    <span className="font-mono tabular-nums text-blue-600 dark:text-blue-400 font-medium">
                       {(transform.speed || 1).toFixed(2)}×
                     </span>
                   </div>
@@ -573,11 +575,11 @@ export function TransformPanel({
                     step={0.05}
                     value={transform.speed || 1}
                     onChange={(e) => updateTransform({ speed: Number(e.target.value) })}
-                    className="w-full accent-rose-500"
+                    className="w-full accent-blue-600"
                   />
 
                   <div className="space-y-1">
-                    <label className="block text-[10px] text-slate-400">Speed Ramp / Time Remap Curve</label>
+                    <label className="block text-[10px] text-zinc-500 dark:text-zinc-400">Speed Ramp / Time Remap Curve</label>
                     <select
                       value={transform.speedRampPreset || 'constant'}
                       onChange={(e) =>
@@ -588,7 +590,7 @@ export function TransformPanel({
                           true,
                         )
                       }
-                      className="w-full px-2 py-1.5 text-xs bg-[#0B0D11] border border-white/10 rounded text-white"
+                      className="w-full px-2 py-1.5 text-xs bg-zinc-50 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded text-zinc-900 dark:text-white"
                     >
                       <option value="constant">Constant Speed</option>
                       <option value="velocity-in">Velocity Entry (Fast → Smooth)</option>
@@ -598,10 +600,10 @@ export function TransformPanel({
                   </div>
 
                   {/* Time Remapping Curve SVG Graph */}
-                  <div className="bg-[#0B0D11] border border-white/[0.08] rounded-lg p-2">
+                  <div className="bg-zinc-950 border border-zinc-200 dark:border-white/[0.08] rounded-lg p-2">
                     <svg viewBox="0 0 200 46" className="w-full h-12">
-                      <line x1="4" y1="23" x2="196" y2="23" stroke="rgba(255,255,255,0.08)" strokeDasharray="3 3" />
-                      <path d={speedCurvePoints} fill="none" stroke="#F43F5E" strokeWidth="2" strokeLinecap="round" />
+                      <line x1="4" y1="23" x2="196" y2="23" stroke="rgba(255,255,255,0.12)" strokeDasharray="3 3" />
+                      <path d={speedCurvePoints} fill="none" stroke="#3B82F6" strokeWidth="2" strokeLinecap="round" />
                     </svg>
                   </div>
 
@@ -611,8 +613,8 @@ export function TransformPanel({
                       onClick={() => updateTransform({ reversed: !transform.reversed }, true)}
                       className={`py-1.5 text-[11px] font-medium rounded border transition-colors ${
                         transform.reversed
-                          ? 'bg-rose-600 border-rose-500 text-white'
-                          : 'bg-[#0B0D11] border-white/10 text-slate-300'
+                          ? 'bg-blue-600 border-blue-600 text-white'
+                          : 'bg-zinc-50 dark:bg-[#0B0C0E] border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-300'
                       }`}
                     >
                       Reverse {transform.reversed ? 'ON' : 'OFF'}
@@ -622,8 +624,8 @@ export function TransformPanel({
                       onClick={() => updateTransform({ freezeFrame: !transform.freezeFrame }, true)}
                       className={`py-1.5 text-[11px] font-medium rounded border transition-colors ${
                         transform.freezeFrame
-                          ? 'bg-sky-600 border-sky-500 text-white'
-                          : 'bg-[#0B0D11] border-white/10 text-slate-300'
+                          ? 'bg-blue-600 border-blue-600 text-white'
+                          : 'bg-zinc-50 dark:bg-[#0B0C0E] border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-300'
                       }`}
                     >
                       Freeze {transform.freezeFrame ? 'ON' : 'OFF'}
@@ -633,22 +635,22 @@ export function TransformPanel({
                   <button
                     type="button"
                     onClick={handleInsertFreezeClip}
-                    className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 text-[11px] font-medium bg-white/[0.06] hover:bg-white/10 border border-white/10 text-slate-200 rounded"
+                    className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 text-[11px] font-medium bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/10 border border-zinc-200 dark:border-white/10 text-zinc-800 dark:text-zinc-200 rounded"
                   >
-                    <Scissors className="w-3 h-3 text-sky-400" />
+                    <Scissors className="w-3 h-3 text-blue-600 dark:text-blue-400" />
                     Stamp 1.5s Freeze Frame Clip @ Playhead
                   </button>
                 </div>
 
                 {/* Stabilization, Optical Flow, Denoise, Sharpen */}
-                <div className="space-y-2.5 pb-3 border-b border-white/[0.06]">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
-                    <Sparkles className="w-3.5 h-3.5 text-sky-400" />
+                <div className="space-y-2.5 pb-3 border-b border-zinc-200 dark:border-white/[0.06]">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-950 dark:text-white">
+                    <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                     Motion &amp; Image Enhancement
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block text-[10px] text-slate-400">Frame Interpolation / Optical Flow</label>
+                    <label className="block text-[10px] text-zinc-500 dark:text-zinc-400">Frame Interpolation / Optical Flow</label>
                     <select
                       value={transform.frameInterpMode || 'none'}
                       onChange={(e) =>
@@ -657,7 +659,7 @@ export function TransformPanel({
                           true,
                         )
                       }
-                      className="w-full px-2 py-1 text-xs bg-[#0B0D11] border border-white/10 rounded text-white"
+                      className="w-full px-2 py-1 text-xs bg-zinc-50 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded text-zinc-900 dark:text-white"
                     >
                       <option value="none">Native Frame Rate</option>
                       <option value="blend">Frame Blending</option>
@@ -674,8 +676,8 @@ export function TransformPanel({
                   ).map((item) => (
                     <div key={item.key} className="space-y-0.5">
                       <div className="flex justify-between text-[11px] font-mono tabular-nums">
-                        <span className="text-slate-400">{item.label}</span>
-                        <span className="text-white">{item.val}%</span>
+                        <span className="text-zinc-500 dark:text-zinc-400">{item.label}</span>
+                        <span className="text-zinc-950 dark:text-white">{item.val}%</span>
                       </div>
                       <input
                         type="range"
@@ -684,7 +686,7 @@ export function TransformPanel({
                         step={5}
                         value={item.val}
                         onChange={(e) => updateTransform({ [item.key]: Number(e.target.value) })}
-                        className="w-full accent-sky-400"
+                        className="w-full accent-blue-600"
                       />
                     </div>
                   ))}
@@ -693,14 +695,14 @@ export function TransformPanel({
                 {/* Motion Tracking Target */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
-                      <Crosshair className="w-3.5 h-3.5 text-amber-400" />
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-950 dark:text-white">
+                      <Crosshair className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
                       Motion Tracker Target
                     </span>
                     <button
                       type="button"
                       onClick={handleBakeMotionTrack}
-                      className="px-2 py-1 text-[10px] font-medium bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 rounded"
+                      className="px-2 py-1 text-[10px] font-medium bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-700 dark:text-amber-200 rounded"
                     >
                       Bake Track Keyframes
                     </button>
@@ -712,11 +714,11 @@ export function TransformPanel({
                       const ny = Number((((e.clientY - rect.top) / rect.height - 0.5) * 60).toFixed(1));
                       updateTransform({ motionTrackTarget: { x: nx, y: ny } }, true);
                     }}
-                    className="h-20 bg-[#0B0D11] border border-white/10 rounded-lg relative cursor-crosshair overflow-hidden"
+                    className="h-20 bg-zinc-950 border border-zinc-200 dark:border-white/10 rounded-lg relative cursor-crosshair overflow-hidden"
                     title="Click to place motion tracking anchor point"
                   >
-                    <div className="absolute inset-x-0 top-1/2 h-px bg-white/10" />
-                    <div className="absolute inset-y-0 left-1/2 w-px bg-white/10" />
+                    <div className="absolute inset-x-0 top-1/2 h-px bg-white/15" />
+                    <div className="absolute inset-y-0 left-1/2 w-px bg-white/15" />
                     <div
                       style={{
                         left: `${50 + ((transform.motionTrackTarget?.x || 0) / 60) * 100}%`,
@@ -724,7 +726,7 @@ export function TransformPanel({
                       }}
                       className="absolute -translate-x-1/2 -translate-y-1/2 w-4 h-4 border-2 border-amber-400 rounded-full pointer-events-none"
                     />
-                    <div className="absolute bottom-1 right-2 text-[10px] font-mono tabular-nums text-slate-400">
+                    <div className="absolute bottom-1 right-2 text-[10px] font-mono tabular-nums text-zinc-400">
                       Target: {transform.motionTrackTarget?.x ?? 0}, {transform.motionTrackTarget?.y ?? 0}
                     </div>
                   </div>
@@ -735,9 +737,9 @@ export function TransformPanel({
             {subTab === 'keymask' && (
               <div className="space-y-4">
                 {/* Blend Mode & Adjustment Layer */}
-                <div className="space-y-2.5 pb-3 border-b border-white/[0.06]">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
-                    <Blend className="w-3.5 h-3.5 text-rose-400" />
+                <div className="space-y-2.5 pb-3 border-b border-zinc-200 dark:border-white/[0.06]">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-950 dark:text-white">
+                    <Blend className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                     Compositing &amp; Blend Modes
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -746,7 +748,7 @@ export function TransformPanel({
                       onChange={(e) =>
                         updateTransform({ blendMode: e.target.value as BlendModeType }, true)
                       }
-                      className="px-2 py-1.5 text-xs bg-[#0B0D11] border border-white/10 rounded text-white"
+                      className="px-2 py-1.5 text-xs bg-zinc-50 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded text-zinc-900 dark:text-white"
                     >
                       <option value="normal">Normal</option>
                       <option value="screen">Screen</option>
@@ -764,8 +766,8 @@ export function TransformPanel({
                       }
                       className={`inline-flex items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] rounded border transition-colors ${
                         transform.isAdjustmentLayer
-                          ? 'bg-purple-600 border-purple-500 text-white'
-                          : 'bg-[#0B0D11] border-white/10 text-slate-300'
+                          ? 'bg-indigo-600 border-indigo-600 text-white'
+                          : 'bg-zinc-50 dark:bg-[#0B0C0E] border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-300'
                       }`}
                     >
                       <Layers className="w-3 h-3" />
@@ -775,16 +777,16 @@ export function TransformPanel({
                 </div>
 
                 {/* Masking & Rotoscoping */}
-                <div className="space-y-2.5 pb-3 border-b border-white/[0.06]">
+                <div className="space-y-2.5 pb-3 border-b border-zinc-200 dark:border-white/[0.06]">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-white">Masking &amp; Rotoscoping</span>
+                    <span className="text-xs font-semibold text-zinc-950 dark:text-white">Masking &amp; Rotoscoping</span>
                     <button
                       type="button"
                       onClick={() => updateTransform({ maskInvert: !transform.maskInvert }, true)}
                       className={`px-2 py-0.5 text-[10px] rounded border ${
                         transform.maskInvert
-                          ? 'bg-rose-500/20 border-rose-500/40 text-rose-200'
-                          : 'bg-[#0B0D11] border-white/10 text-slate-400'
+                          ? 'bg-blue-600/15 border-blue-600/40 text-blue-700 dark:text-blue-300'
+                          : 'bg-zinc-50 dark:bg-[#0B0C0E] border-zinc-200 dark:border-white/10 text-zinc-500 dark:text-zinc-400'
                       }`}
                     >
                       Invert Mask
@@ -795,7 +797,7 @@ export function TransformPanel({
                     onChange={(e) =>
                       updateTransform({ maskShape: e.target.value as MaskShapeType }, true)
                     }
-                    className="w-full px-2 py-1.5 text-xs bg-[#0B0D11] border border-white/10 rounded text-white"
+                    className="w-full px-2 py-1.5 text-xs bg-zinc-50 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded text-zinc-900 dark:text-white"
                   >
                     <option value="none">No Mask</option>
                     <option value="rect">Rectangle Frame Mask</option>
@@ -815,15 +817,15 @@ export function TransformPanel({
                           title="Keyframe mask progress for frame-by-frame rotoscoping"
                           className={`p-0.5 rounded ${
                             hasKeyframeNear('maskProgress')
-                              ? 'text-amber-400 bg-amber-500/15'
-                              : 'text-slate-500 hover:text-white'
+                              ? 'text-amber-500 dark:text-amber-400 bg-amber-500/15'
+                              : 'text-zinc-400 dark:text-zinc-500 hover:text-zinc-950 dark:hover:text-white'
                           }`}
                         >
                           <Diamond className="w-3 h-3" />
                         </button>
-                        <span className="text-slate-300">Roto / Mask Reveal</span>
+                        <span className="text-zinc-700 dark:text-zinc-300">Roto / Mask Reveal</span>
                       </div>
-                      <span className="font-mono tabular-nums text-white">
+                      <span className="font-mono tabular-nums text-zinc-950 dark:text-white">
                         {transform.maskProgress ?? 100}%
                       </span>
                     </div>
@@ -833,16 +835,16 @@ export function TransformPanel({
                       max={100}
                       value={transform.maskProgress ?? 100}
                       onChange={(e) => updateTransform({ maskProgress: Number(e.target.value) })}
-                      className="w-full accent-rose-500"
+                      className="w-full accent-blue-600"
                     />
                   </div>
                 </div>
 
                 {/* Chroma Key & Luma Key */}
                 <div className="space-y-3">
-                  <div className="space-y-2 p-2.5 bg-[#0B0D11] border border-white/[0.08] rounded-lg">
+                  <div className="space-y-2 p-2.5 bg-zinc-50 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/[0.08] rounded-lg">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-white">Chroma Key</span>
+                      <span className="text-xs font-semibold text-zinc-950 dark:text-white">Chroma Key</span>
                       <button
                         type="button"
                         onClick={() =>
@@ -850,8 +852,8 @@ export function TransformPanel({
                         }
                         className={`px-2 py-0.5 text-[10px] rounded border ${
                           transform.chromaKeyEnabled
-                            ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
-                            : 'bg-[#13161D] border-white/10 text-slate-400'
+                            ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-white dark:bg-[#121317] border-zinc-200 dark:border-white/10 text-zinc-500 dark:text-zinc-400'
                         }`}
                       >
                         {transform.chromaKeyEnabled ? 'Enabled' : 'Off'}
@@ -862,10 +864,10 @@ export function TransformPanel({
                         type="color"
                         value={transform.chromaKeyColor || '#00FF00'}
                         onChange={(e) => updateTransform({ chromaKeyColor: e.target.value })}
-                        className="w-8 h-6 rounded bg-transparent border border-white/15 cursor-pointer"
+                        className="w-8 h-6 rounded bg-transparent border border-zinc-300 dark:border-white/15 cursor-pointer"
                       />
                       <div className="flex-1 space-y-0.5">
-                        <div className="flex justify-between text-[10px] font-mono tabular-nums text-slate-400">
+                        <div className="flex justify-between text-[10px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
                           <span>Tolerance</span>
                           <span>{transform.chromaKeyTolerance ?? 42}</span>
                         </div>
@@ -877,16 +879,16 @@ export function TransformPanel({
                           onChange={(e) =>
                             updateTransform({ chromaKeyTolerance: Number(e.target.value) })
                           }
-                          className="w-full accent-emerald-400"
+                          className="w-full accent-emerald-500"
                         />
                       </div>
                     </div>
                   </div>
 
-                  <div className="space-y-2 p-2.5 bg-[#0B0D11] border border-white/[0.08] rounded-lg">
+                  <div className="space-y-2 p-2.5 bg-zinc-50 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/[0.08] rounded-lg">
                     <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
-                        <Activity className="w-3.5 h-3.5 text-sky-400" />
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-950 dark:text-white">
+                        <Activity className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                         Luma Key
                       </span>
                       <button
@@ -896,15 +898,15 @@ export function TransformPanel({
                         }
                         className={`px-2 py-0.5 text-[10px] rounded border ${
                           transform.lumaKeyEnabled
-                            ? 'bg-sky-500/20 border-sky-500/40 text-sky-300'
-                            : 'bg-[#13161D] border-white/10 text-slate-400'
+                            ? 'bg-blue-600/15 border-blue-600/40 text-blue-700 dark:text-blue-300'
+                            : 'bg-white dark:bg-[#121317] border-zinc-200 dark:border-white/10 text-zinc-500 dark:text-zinc-400'
                         }`}
                       >
                         {transform.lumaKeyEnabled ? 'Enabled' : 'Off'}
                       </button>
                     </div>
                     <div className="space-y-0.5">
-                      <div className="flex justify-between text-[10px] font-mono tabular-nums text-slate-400">
+                      <div className="flex justify-between text-[10px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
                         <span>Brightness Cutoff</span>
                         <span>{transform.lumaKeyThreshold ?? 24}</span>
                       </div>
@@ -916,7 +918,7 @@ export function TransformPanel({
                         onChange={(e) =>
                           updateTransform({ lumaKeyThreshold: Number(e.target.value) })
                         }
-                        className="w-full accent-sky-400"
+                        className="w-full accent-blue-600"
                       />
                     </div>
                   </div>

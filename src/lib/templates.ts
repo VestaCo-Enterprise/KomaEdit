@@ -6,7 +6,6 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
     name: 'Velocity Beat-Sync',
     category: 'Action / Flow',
     description: 'High-frame-rate 60fps 16:9 timeline pre-marked on 140 BPM beat intervals for time-remapped cuts.',
-    thumbnailUrl: '/src/assets/images/template_velocity_sync_1797143474004.jpg',
     aspectLabel: '16:9 · 1080p · 60fps',
     settings: {
       width: 1920,
@@ -36,7 +35,6 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
     name: 'Sakuga 4K Widescreen',
     category: 'Cinematic / Story',
     description: 'Film-cadence 24fps UHD canvas tailored for dramatic character cuts, pacing, and clean atmosphere.',
-    thumbnailUrl: '/src/assets/images/template_sakuga_action_1797143474105.jpg',
     aspectLabel: '16:9 · 4K UHD · 24fps',
     settings: {
       width: 3840,
@@ -64,7 +62,6 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
     name: 'Lo-Fi Retro 4:3 Loop',
     category: 'Vibe / Loop',
     description: 'Classic 4:3 CRT anime frame ratio at 24fps built for atmospheric loops and chill lyric edits.',
-    thumbnailUrl: '/src/assets/images/template_lofi_loop_1797143474028.jpg',
     aspectLabel: '4:3 · 1440×1080 · 24fps',
     settings: {
       width: 1440,
@@ -89,7 +86,6 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
     name: 'MEP Collab Segment',
     category: 'Multi-Editor Project',
     description: 'Tight 25-second 30fps studio slot with intro/outro handoff markers ready to share via .koma.json.',
-    thumbnailUrl: '/src/assets/images/template_mep_collab_1797143475595.jpg',
     aspectLabel: '16:9 · 1080p · 30fps',
     settings: {
       width: 1920,
@@ -116,7 +112,6 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
     name: 'Vertical Short Edit',
     category: 'Social / 9:16',
     description: 'Portrait 1080×1920 60fps canvas optimized for rapid cuts and vertical mobile framing.',
-    thumbnailUrl: '/src/assets/images/template_velocity_sync_1797143474004.jpg',
     aspectLabel: '9:16 · 1080×1920 · 60fps',
     settings: {
       width: 1080,
@@ -142,7 +137,6 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
     name: 'Blank Studio Timeline',
     category: 'Custom',
     description: 'Clean empty 1080p60 timeline with no preset markers—start completely from scratch.',
-    thumbnailUrl: '/src/assets/images/template_sakuga_action_1797143474105.jpg',
     aspectLabel: '16:9 · 1080p · 60fps',
     settings: {
       width: 1920,

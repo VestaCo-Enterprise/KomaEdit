@@ -56,7 +56,7 @@ interface TimelinePanelProps {
   onOpenCommentsDrawer: () => void;
 }
 
-const TRACK_COLORS = ['#E11D48', '#0284C7', '#D97706', '#059669', '#7C3AED', '#64748B'];
+const TRACK_COLORS = ['#2563EB', '#0284C7', '#059669', '#D97706', '#4F46E5', '#52525B'];
 
 export function TimelinePanel({
   project,
@@ -401,7 +401,7 @@ export function TimelinePanel({
   const handleAddTrack = (type: Track['type']) => {
     const count = project.tracks.filter((t) => t.type === type).length + 1;
     const prefix = type === 'video' ? 'V' : type === 'audio' ? 'A' : 'T';
-    const color = type === 'video' ? '#E11D48' : type === 'audio' ? '#0284C7' : '#D97706';
+    const color = type === 'video' ? '#2563EB' : type === 'audio' ? '#0284C7' : '#D97706';
     const newTrack: Track = {
       id: generateId(prefix.toLowerCase()),
       name: `${prefix}${count} · ${type === 'video' ? 'Video' : type === 'audio' ? 'Audio' : 'Text'}`,
@@ -480,12 +480,12 @@ export function TimelinePanel({
   const tickIntervalSec = pixelsPerSec >= 80 ? 1 : pixelsPerSec >= 30 ? 2 : 5;
 
   return (
-    <section className="h-[295px] shrink-0 mx-3 mb-3 bg-[#13161D] border border-white/[0.08] rounded-xl flex flex-col overflow-hidden">
+    <section className="h-[295px] shrink-0 mx-3 mb-3 bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/[0.08] rounded-xl flex flex-col overflow-hidden">
       {/* Primary Edit Toolbar */}
-      <div className="px-3 py-1.5 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-2 bg-[#10131A]">
+      <div className="px-3 py-1.5 border-b border-zinc-200 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 bg-zinc-50 dark:bg-[#0E1014]">
         {/* Left: Edit Modes & History */}
         <div className="flex items-center gap-1.5 overflow-x-auto">
-          <div className="flex items-center p-0.5 bg-[#0B0D11] border border-white/10 rounded-md">
+          <div className="flex items-center p-0.5 bg-zinc-200/70 dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded-md">
             {(
               [
                 { id: 'select', label: 'Select', icon: MousePointer },
@@ -504,8 +504,8 @@ export function TimelinePanel({
                   onClick={() => onChangeToolMode(tool.id)}
                   className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded transition-colors whitespace-nowrap ${
                     toolMode === tool.id
-                      ? 'bg-rose-600 text-white'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950'
+                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
                   }`}
                 >
                   <Icon className="w-3 h-3" />
@@ -515,13 +515,13 @@ export function TimelinePanel({
             })}
           </div>
 
-          <div className="flex items-center gap-0.5 border-l border-white/10 pl-1.5">
+          <div className="flex items-center gap-0.5 border-l border-zinc-200 dark:border-white/10 pl-1.5">
             <button
               type="button"
               disabled={!canUndo}
               onClick={onUndo}
               title="Undo (Ctrl+Z)"
-              className="p-1.5 text-slate-300 hover:text-white disabled:opacity-35 rounded hover:bg-white/5"
+              className="p-1.5 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white disabled:opacity-35 rounded hover:bg-zinc-200 dark:hover:bg-white/5"
             >
               <Undo2 className="w-3.5 h-3.5" />
             </button>
@@ -530,20 +530,20 @@ export function TimelinePanel({
               disabled={!canRedo}
               onClick={onRedo}
               title="Redo (Ctrl+Shift+Z)"
-              className="p-1.5 text-slate-300 hover:text-white disabled:opacity-35 rounded hover:bg-white/5"
+              className="p-1.5 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white disabled:opacity-35 rounded hover:bg-zinc-200 dark:hover:bg-white/5"
             >
               <Redo2 className="w-3.5 h-3.5" />
             </button>
           </div>
 
           {/* Clipboard, Group & Nested Sequence */}
-          <div className="flex items-center gap-1 border-l border-white/10 pl-1.5">
+          <div className="flex items-center gap-1 border-l border-zinc-200 dark:border-white/10 pl-1.5">
             <button
               type="button"
               disabled={selectedClipIds.size === 0}
               onClick={onCopyClips}
               title="Copy selected clips"
-              className="p-1.5 text-slate-300 hover:text-white disabled:opacity-35 rounded hover:bg-white/5"
+              className="p-1.5 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white disabled:opacity-35 rounded hover:bg-zinc-200 dark:hover:bg-white/5"
             >
               <Copy className="w-3.5 h-3.5" />
             </button>
@@ -552,7 +552,7 @@ export function TimelinePanel({
               disabled={!hasClipboard}
               onClick={onPasteClips}
               title="Paste clips at playhead"
-              className="p-1.5 text-slate-300 hover:text-white disabled:opacity-35 rounded hover:bg-white/5"
+              className="p-1.5 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white disabled:opacity-35 rounded hover:bg-zinc-200 dark:hover:bg-white/5"
             >
               <ClipboardPaste className="w-3.5 h-3.5" />
             </button>
@@ -561,7 +561,7 @@ export function TimelinePanel({
               disabled={selectedClipIds.size < 1}
               onClick={onGroupToggle}
               title="Group / Ungroup selected clips"
-              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] text-slate-300 hover:text-white disabled:opacity-35 bg-[#0B0D11] border border-white/10 rounded"
+              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white disabled:opacity-35 bg-white dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded"
             >
               {selectedClipIds.size > 1 ? <Group className="w-3 h-3" /> : <Ungroup className="w-3 h-3" />}
               Group
@@ -571,7 +571,7 @@ export function TimelinePanel({
               disabled={selectedClipIds.size < 2}
               onClick={onCreateNestedSequence}
               title="Nest selected clips into a compound sub-sequence"
-              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] text-slate-300 hover:text-white disabled:opacity-35 bg-[#0B0D11] border border-white/10 rounded whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white disabled:opacity-35 bg-white dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded whitespace-nowrap"
             >
               <Layers className="w-3 h-3" />
               Nest
@@ -581,7 +581,7 @@ export function TimelinePanel({
                 type="button"
                 onClick={onDeleteSelectedClips}
                 title="Delete selected clips"
-                className="p-1.5 text-red-400 hover:text-red-300 rounded hover:bg-red-500/10"
+                className="p-1.5 text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 rounded hover:bg-red-500/10"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -592,19 +592,19 @@ export function TimelinePanel({
         {/* Right: Snapping, Loop, Markers, Zoom, Tracks */}
         <div className="flex items-center gap-1.5 overflow-x-auto">
           {/* Snap Toggles */}
-          <div className="flex items-center gap-1 bg-[#0B0D11] border border-white/10 rounded-md px-1.5 py-0.5 text-[10px]">
-            <Magnet className="w-3 h-3 text-slate-400" />
+          <div className="flex items-center gap-1 bg-white dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded-md px-1.5 py-0.5 text-[10px]">
+            <Magnet className="w-3 h-3 text-zinc-400" />
             <button
               type="button"
               onClick={() => setSnapGrid((v) => !v)}
-              className={`px-1.5 py-0.5 rounded ${snapGrid ? 'bg-white/15 text-white' : 'text-slate-500'}`}
+              className={`px-1.5 py-0.5 rounded ${snapGrid ? 'bg-zinc-900 dark:bg-white/15 text-white' : 'text-zinc-500'}`}
             >
               Grid
             </button>
             <button
               type="button"
               onClick={() => setSnapEdges((v) => !v)}
-              className={`px-1.5 py-0.5 rounded ${snapEdges ? 'bg-white/15 text-white' : 'text-slate-500'}`}
+              className={`px-1.5 py-0.5 rounded ${snapEdges ? 'bg-zinc-900 dark:bg-white/15 text-white' : 'text-zinc-500'}`}
             >
               Edges
             </button>
@@ -622,7 +622,7 @@ export function TimelinePanel({
               }
               title="Snap cuts and drags to BPM beat grid"
               className={`px-1.5 py-0.5 rounded ${
-                project.snapToBeats ? 'bg-rose-600 text-white' : 'text-slate-500'
+                project.snapToBeats ? 'bg-blue-600 text-white' : 'text-zinc-500'
               }`}
             >
               Beats
@@ -630,19 +630,19 @@ export function TimelinePanel({
             <button
               type="button"
               onClick={() => setSnapPlayhead((v) => !v)}
-              className={`px-1.5 py-0.5 rounded ${snapPlayhead ? 'bg-white/15 text-white' : 'text-slate-500'}`}
+              className={`px-1.5 py-0.5 rounded ${snapPlayhead ? 'bg-zinc-900 dark:bg-white/15 text-white' : 'text-zinc-500'}`}
             >
               Cursor
             </button>
           </div>
 
           {/* Loop Region */}
-          <div className="flex items-center gap-0.5 bg-[#0B0D11] border border-white/10 rounded-md px-1 py-0.5 text-[10px]">
+          <div className="flex items-center gap-0.5 bg-white dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded-md px-1 py-0.5 text-[10px]">
             <button
               type="button"
               onClick={handleSetLoopIn}
               title="Set Loop In (I)"
-              className="px-1.5 py-0.5 text-slate-300 hover:text-white rounded"
+              className="px-1.5 py-0.5 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white rounded"
             >
               In
             </button>
@@ -650,7 +650,7 @@ export function TimelinePanel({
               type="button"
               onClick={handleSetLoopOut}
               title="Set Loop Out (O)"
-              className="px-1.5 py-0.5 text-slate-300 hover:text-white rounded"
+              className="px-1.5 py-0.5 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white rounded"
             >
               Out
             </button>
@@ -661,7 +661,7 @@ export function TimelinePanel({
               }
               title="Toggle Loop Playback"
               className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${
-                project.loopEnabled ? 'bg-rose-600 text-white' : 'text-slate-400 hover:text-white'
+                project.loopEnabled ? 'bg-blue-600 text-white' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
               }`}
             >
               <Repeat className="w-3 h-3" />
@@ -673,18 +673,18 @@ export function TimelinePanel({
             type="button"
             onClick={() => handleAddMarker('beat')}
             title="Add Beat Marker (M)"
-            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] bg-[#0B0D11] hover:bg-white/5 border border-white/10 text-slate-200 rounded-md whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] bg-white dark:bg-[#0B0C0E] hover:bg-zinc-100 dark:hover:bg-white/5 border border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-200 rounded-md whitespace-nowrap"
           >
-            <Flag className="w-3 h-3 text-rose-400" />
+            <Flag className="w-3 h-3 text-blue-600 dark:text-blue-400" />
             Marker
           </button>
           <button
             type="button"
             onClick={onOpenCommentsDrawer}
             title="Markers & Timeline Comments"
-            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] bg-[#0B0D11] hover:bg-white/5 border border-white/10 text-slate-200 rounded-md whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] bg-white dark:bg-[#0B0C0E] hover:bg-zinc-100 dark:hover:bg-white/5 border border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-200 rounded-md whitespace-nowrap"
           >
-            <MessageSquare className="w-3 h-3 text-slate-400" />
+            <MessageSquare className="w-3 h-3 text-zinc-500 dark:text-zinc-400" />
             Notes ({project.markers.filter((m) => m.kind === 'comment').length})
           </button>
 
@@ -694,20 +694,20 @@ export function TimelinePanel({
             onClick={() => setFollowPlayhead((v) => !v)}
             className={`px-2 py-1 text-[11px] rounded-md border whitespace-nowrap ${
               followPlayhead
-                ? 'bg-white/10 border-white/20 text-white'
-                : 'bg-[#0B0D11] border-white/10 text-slate-400'
+                ? 'bg-zinc-900 dark:bg-white/10 border-zinc-900 dark:border-white/20 text-white'
+                : 'bg-white dark:bg-[#0B0C0E] border-zinc-200 dark:border-white/10 text-zinc-500 dark:text-zinc-400'
             }`}
           >
             Follow
           </button>
 
           {/* Zoom */}
-          <div className="flex items-center gap-1 bg-[#0B0D11] border border-white/10 rounded-md px-1.5 py-0.5">
+          <div className="flex items-center gap-1 bg-white dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded-md px-1.5 py-0.5">
             <button
               type="button"
               onClick={() => setPixelsPerSec((z) => Math.max(8, z - 8))}
               title="Zoom Out"
-              className="text-slate-400 hover:text-white"
+              className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white"
             >
               <ZoomOut className="w-3 h-3" />
             </button>
@@ -718,13 +718,13 @@ export function TimelinePanel({
               value={pixelsPerSec}
               onChange={(e) => setPixelsPerSec(Number(e.target.value))}
               aria-label="Timeline zoom"
-              className="w-16 accent-rose-500"
+              className="w-16 accent-blue-600"
             />
             <button
               type="button"
               onClick={() => setPixelsPerSec((z) => Math.min(160, z + 8))}
               title="Zoom In"
-              className="text-slate-400 hover:text-white"
+              className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white"
             >
               <ZoomIn className="w-3 h-3" />
             </button>
@@ -735,7 +735,7 @@ export function TimelinePanel({
             value={trackSizePreset}
             onChange={(e) => setTrackSizePreset(e.target.value as 'compact' | 'standard' | 'tall')}
             aria-label="Track height"
-            className="px-1.5 py-1 text-[11px] bg-[#0B0D11] border border-white/10 rounded text-slate-300"
+            className="px-1.5 py-1 text-[11px] bg-white dark:bg-[#0B0C0E] border border-zinc-200 dark:border-white/10 rounded text-zinc-700 dark:text-zinc-300"
           >
             <option value="compact">Compact</option>
             <option value="standard">Standard</option>
@@ -745,21 +745,21 @@ export function TimelinePanel({
           <button
             type="button"
             onClick={() => handleAddTrack('video')}
-            className="px-2 py-1 text-[11px] bg-[#0B0D11] hover:bg-white/5 border border-white/10 text-slate-300 rounded whitespace-nowrap"
+            className="px-2 py-1 text-[11px] bg-white dark:bg-[#0B0C0E] hover:bg-zinc-100 dark:hover:bg-white/5 border border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-300 rounded whitespace-nowrap"
           >
             +V
           </button>
           <button
             type="button"
             onClick={() => handleAddTrack('audio')}
-            className="px-2 py-1 text-[11px] bg-[#0B0D11] hover:bg-white/5 border border-white/10 text-slate-300 rounded whitespace-nowrap"
+            className="px-2 py-1 text-[11px] bg-white dark:bg-[#0B0C0E] hover:bg-zinc-100 dark:hover:bg-white/5 border border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-300 rounded whitespace-nowrap"
           >
             +A
           </button>
           <button
             type="button"
             onClick={() => handleAddTrack('text')}
-            className="px-2 py-1 text-[11px] bg-[#0B0D11] hover:bg-white/5 border border-white/10 text-slate-300 rounded whitespace-nowrap"
+            className="px-2 py-1 text-[11px] bg-white dark:bg-[#0B0C0E] hover:bg-zinc-100 dark:hover:bg-white/5 border border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-300 rounded whitespace-nowrap"
           >
             +T
           </button>
@@ -780,7 +780,7 @@ export function TimelinePanel({
             );
           }
         }}
-        className="h-5 bg-[#090B10] border-b border-white/[0.06] relative cursor-pointer overflow-hidden shrink-0"
+        className="h-5 bg-zinc-100 dark:bg-[#090B10] border-b border-zinc-200 dark:border-white/[0.06] relative cursor-pointer overflow-hidden shrink-0"
         title="Timeline Minimap — Click to jump"
       >
         {project.clips.map((clip) => (
@@ -789,9 +789,9 @@ export function TimelinePanel({
             style={{
               left: `${(clip.startTime / project.settings.durationSec) * 100}%`,
               width: `${Math.max(0.4, (clip.duration / project.settings.durationSec) * 100)}%`,
-              backgroundColor: clip.color || '#E11D48',
+              backgroundColor: clip.color || '#2563EB',
             }}
-            className="absolute top-1.5 bottom-1.5 opacity-60 rounded-[1px]"
+            className="absolute top-1.5 bottom-1.5 opacity-75 rounded-[1px]"
           />
         ))}
         {/* Viewport bracket */}
@@ -800,24 +800,24 @@ export function TimelinePanel({
             left: `${(scrollLeft / timelineWidthPx) * 100}%`,
             width: `${Math.min(100, (viewportWidth / timelineWidthPx) * 100)}%`,
           }}
-          className="absolute top-0 bottom-0 border border-white/40 bg-white/[0.05] pointer-events-none"
+          className="absolute top-0 bottom-0 border border-zinc-500/50 dark:border-white/40 bg-zinc-900/5 dark:bg-white/[0.05] pointer-events-none"
         />
         {/* Playhead tick */}
         <div
           style={{ left: `${(currentTime / project.settings.durationSec) * 100}%` }}
-          className="absolute top-0 bottom-0 w-0.5 bg-rose-500 pointer-events-none"
+          className="absolute top-0 bottom-0 w-0.5 bg-red-600 pointer-events-none"
         />
       </div>
 
       {/* Tracks + Canvas */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
         {/* Track Headers */}
-        <div className="w-56 shrink-0 border-r border-white/[0.08] bg-[#10131A] flex flex-col">
-          <div className="h-7 border-b border-white/[0.08] px-3 flex items-center justify-between text-[11px] font-mono text-slate-500">
+        <div className="w-56 shrink-0 border-r border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0E1014] flex flex-col">
+          <div className="h-7 border-b border-zinc-200 dark:border-white/[0.08] px-3 flex items-center justify-between text-[11px] font-mono text-zinc-500">
             <span>Tracks ({project.tracks.length})</span>
             <span className="tabular-nums">{pixelsPerSec}px/s</span>
           </div>
-          <div className="flex-1 overflow-y-auto divide-y divide-white/[0.06]">
+          <div className="flex-1 overflow-y-auto divide-y divide-zinc-200 dark:divide-white/[0.06]">
             {project.tracks.map((track, tIdx) => {
               const rowH = track.heightPx || trackHeightDefault;
               return (
@@ -830,7 +830,7 @@ export function TimelinePanel({
                     <button
                       type="button"
                       onClick={() => {
-                        const curIdx = TRACK_COLORS.indexOf(track.color || '#E11D48');
+                        const curIdx = TRACK_COLORS.indexOf(track.color || '#2563EB');
                         const nextColor = TRACK_COLORS[(curIdx + 1) % TRACK_COLORS.length];
                         onUpdateProject(
                           {
@@ -843,10 +843,10 @@ export function TimelinePanel({
                         );
                       }}
                       title="Cycle track color"
-                      style={{ backgroundColor: track.color || (track.type === 'audio' ? '#0284C7' : '#E11D48') }}
+                      style={{ backgroundColor: track.color || (track.type === 'audio' ? '#0284C7' : '#2563EB') }}
                       className="w-2 h-5 rounded-sm shrink-0"
                     />
-                    <span className="truncate text-slate-200 font-medium text-[11px]">
+                    <span className="truncate text-zinc-800 dark:text-zinc-200 font-medium text-[11px]">
                       {track.name}
                     </span>
                   </div>
@@ -856,7 +856,7 @@ export function TimelinePanel({
                       type="button"
                       onClick={() => handleMoveTrack(track.id, -1)}
                       disabled={tIdx === 0}
-                      className="p-0.5 text-slate-500 hover:text-white disabled:opacity-25"
+                      className="p-0.5 text-zinc-400 dark:text-zinc-500 hover:text-zinc-950 dark:hover:text-white disabled:opacity-25"
                     >
                       <ChevronUp className="w-3 h-3" />
                     </button>
@@ -864,7 +864,7 @@ export function TimelinePanel({
                       type="button"
                       onClick={() => handleMoveTrack(track.id, 1)}
                       disabled={tIdx === project.tracks.length - 1}
-                      className="p-0.5 text-slate-500 hover:text-white disabled:opacity-25"
+                      className="p-0.5 text-zinc-400 dark:text-zinc-500 hover:text-zinc-950 dark:hover:text-white disabled:opacity-25"
                     >
                       <ChevronDown className="w-3 h-3" />
                     </button>
@@ -885,7 +885,7 @@ export function TimelinePanel({
                         }
                         title={track.visible === false ? 'Show track' : 'Hide track'}
                         className={`p-1 rounded ${
-                          track.visible === false ? 'text-slate-600' : 'text-slate-400 hover:text-white'
+                          track.visible === false ? 'text-zinc-300 dark:text-zinc-600' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
                         }`}
                       >
                         {track.visible === false ? (
@@ -911,7 +911,7 @@ export function TimelinePanel({
                       }
                       title="Solo track"
                       className={`px-1 py-0.5 text-[10px] font-mono rounded ${
-                        track.solo ? 'bg-amber-500 text-black font-semibold' : 'text-slate-500 hover:text-white'
+                        track.solo ? 'bg-amber-500 text-black font-semibold' : 'text-zinc-400 dark:text-zinc-500 hover:text-zinc-950 dark:hover:text-white'
                       }`}
                     >
                       S
@@ -932,7 +932,7 @@ export function TimelinePanel({
                       }
                       title={track.muted ? 'Unmute track' : 'Mute track'}
                       className={`p-1 rounded ${
-                        track.muted ? 'text-rose-400 bg-rose-500/10' : 'text-slate-500 hover:text-white'
+                        track.muted ? 'text-red-600 dark:text-red-400 bg-red-500/10' : 'text-zinc-400 dark:text-zinc-500 hover:text-zinc-950 dark:hover:text-white'
                       }`}
                     >
                       {track.muted ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
@@ -953,7 +953,7 @@ export function TimelinePanel({
                       }
                       title={track.locked ? 'Unlock track' : 'Lock track'}
                       className={`p-1 rounded ${
-                        track.locked ? 'text-amber-400 bg-amber-500/10' : 'text-slate-500 hover:text-white'
+                        track.locked ? 'text-amber-600 dark:text-amber-400 bg-amber-500/10' : 'text-zinc-400 dark:text-zinc-500 hover:text-zinc-950 dark:hover:text-white'
                       }`}
                     >
                       {track.locked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
@@ -969,7 +969,7 @@ export function TimelinePanel({
         <div
           ref={scrollContainerRef}
           onScroll={(e) => setScrollLeft(e.currentTarget.scrollLeft)}
-          className="flex-1 overflow-x-auto overflow-y-auto relative bg-[#0B0D11]"
+          className="flex-1 overflow-x-auto overflow-y-auto relative bg-zinc-50 dark:bg-[#0B0C0E]"
         >
           <div style={{ width: `${timelineWidthPx}px` }} className="relative min-h-full">
             {/* Time Ruler + Loop Band + Markers */}
@@ -980,7 +980,7 @@ export function TimelinePanel({
                 const x = Math.max(0, e.clientX - rect.left);
                 onSeek(Math.min(project.settings.durationSec, x / pixelsPerSec));
               }}
-              className="h-7 border-b border-white/[0.08] bg-[#10131A] relative cursor-ew-resize select-none"
+              className="h-7 border-b border-zinc-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#0E1014] relative cursor-ew-resize select-none"
             >
               {/* Loop region highlight */}
               {project.loopEnabled &&
@@ -994,7 +994,7 @@ export function TimelinePanel({
                       left: `${project.loopIn * pixelsPerSec}px`,
                       width: `${(project.loopOut - project.loopIn) * pixelsPerSec}px`,
                     }}
-                    className="absolute top-0 bottom-0 bg-rose-500/20 border-x border-rose-500/70 pointer-events-none"
+                    className="absolute top-0 bottom-0 bg-blue-600/15 border-x border-blue-600/70 pointer-events-none"
                   />
                 )}
 
@@ -1005,7 +1005,7 @@ export function TimelinePanel({
                 <div
                   key={sec}
                   style={{ left: `${sec * pixelsPerSec}px` }}
-                  className="absolute top-0 bottom-0 border-l border-white/15 pl-1 flex items-center text-[10px] font-mono tabular-nums text-slate-500 pointer-events-none"
+                  className="absolute top-0 bottom-0 border-l border-zinc-300 dark:border-white/15 pl-1 flex items-center text-[10px] font-mono tabular-nums text-zinc-500 pointer-events-none"
                 >
                   {sec}s
                 </div>
@@ -1017,11 +1017,11 @@ export function TimelinePanel({
                     key={`bar-${pt.beatIndex}`}
                     style={{ left: `${pt.time * pixelsPerSec}px` }}
                     className={`absolute top-0 bottom-0 border-l pointer-events-none ${
-                      pt.isDownbeat ? 'border-rose-400/50' : 'border-white/[0.06]'
+                      pt.isDownbeat ? 'border-blue-500/45' : 'border-zinc-300/60 dark:border-white/[0.06]'
                     }`}
                   >
                     {pt.isDownbeat && pixelsPerSec >= 18 && (
-                      <span className="text-[9px] font-mono tabular-nums text-rose-300/80 pl-0.5">
+                      <span className="text-[9px] font-mono tabular-nums text-blue-600 dark:text-blue-300/80 pl-0.5">
                         B{pt.barNumber}
                       </span>
                     )}
@@ -1044,16 +1044,16 @@ export function TimelinePanel({
                   <div
                     className={`w-2.5 h-2.5 rotate-45 mt-0.5 ${
                       m.kind === 'comment'
-                        ? 'bg-sky-400'
+                        ? 'bg-sky-500'
                         : m.kind === 'cut'
-                          ? 'bg-orange-400'
+                          ? 'bg-orange-500'
                           : m.kind === 'section'
-                            ? 'bg-emerald-400'
+                            ? 'bg-emerald-500'
                             : m.kind === 'tempo'
-                              ? 'bg-purple-400'
+                              ? 'bg-indigo-500'
                               : m.kind === 'lyric'
-                                ? 'bg-amber-400'
-                                : 'bg-rose-500'
+                                ? 'bg-amber-500'
+                                : 'bg-blue-600'
                     }`}
                   />
                 </button>
@@ -1067,13 +1067,13 @@ export function TimelinePanel({
                   key={`bg-${pt.beatIndex}`}
                   style={{ left: `${pt.time * pixelsPerSec}px` }}
                   className={`absolute top-7 bottom-0 w-px pointer-events-none z-0 ${
-                    pt.isDownbeat ? 'bg-rose-500/20' : 'bg-white/[0.04]'
+                    pt.isDownbeat ? 'bg-blue-500/20' : 'bg-zinc-200/70 dark:bg-white/[0.04]'
                   }`}
                 />
               ))}
 
             {/* Track Lanes */}
-            <div className="divide-y divide-white/[0.06]">
+            <div className="divide-y divide-zinc-200 dark:divide-white/[0.06]">
               {project.tracks.map((track) => {
                 const trackClips = project.clips.filter((c) => c.trackId === track.id);
                 const rowH = track.heightPx || trackHeightDefault;
@@ -1116,7 +1116,7 @@ export function TimelinePanel({
                     {trackClips.map((clip) => {
                       const media = project.mediaManifest.find((m) => m.id === clip.mediaId);
                       const isSelected = selectedClipIds.has(clip.id);
-                      const clipBg = track.color || clip.color || (track.type === 'audio' ? '#0284C7' : '#E11D48');
+                      const clipBg = track.color || clip.color || (track.type === 'audio' ? '#0284C7' : '#2563EB');
 
                       return (
                         <div
@@ -1162,10 +1162,12 @@ export function TimelinePanel({
                           style={{
                             left: `${clip.startTime * pixelsPerSec}px`,
                             width: `${Math.max(20, clip.duration * pixelsPerSec)}px`,
-                            borderColor: isSelected ? '#FFFFFF' : `${clipBg}99`,
-                            backgroundColor: isSelected ? `${clipBg}55` : `${clipBg}2E`,
+                            borderColor: isSelected ? '#09090B' : clipBg,
+                            backgroundColor: isSelected ? clipBg : `${clipBg}D9`,
                           }}
-                          className="group absolute top-1 bottom-1 rounded-md border flex flex-col justify-center overflow-hidden select-none"
+                          className={`group absolute top-1 bottom-1 rounded-md border flex flex-col justify-center overflow-hidden select-none ${
+                            isSelected ? 'ring-1 ring-zinc-950 dark:ring-white shadow-xs' : ''
+                          }`}
                         >
                           {/* Left Trim Handle */}
                           {!track.locked && toolMode !== 'razor' && (
@@ -1188,7 +1190,7 @@ export function TimelinePanel({
                             <span className="text-[11px] font-medium text-white truncate">
                               {clip.isNestedSequence ? `[Nested] ${clip.name}` : clip.name}
                             </span>
-                            <span className="text-[9px] font-mono text-white/75 shrink-0">
+                            <span className="text-[9px] font-mono text-white/85 shrink-0">
                               {[
                                 clip.groupId ? 'GRP' : '',
                                 clip.transform?.reversed ? 'REV' : '',
@@ -1199,6 +1201,18 @@ export function TimelinePanel({
                                 clip.transform?.chromaKeyEnabled || clip.transform?.lumaKeyEnabled
                                   ? 'KEY'
                                   : '',
+                                clip.effects &&
+                                (clip.effects.glow > 0 ||
+                                  clip.effects.glitch > 0 ||
+                                  clip.effects.speedLines > 0 ||
+                                  clip.effects.vhsRetro > 0 ||
+                                  clip.effects.particles !== 'none')
+                                  ? 'FX'
+                                  : '',
+                                clip.colorGrade?.lutPreset && clip.colorGrade.lutPreset !== 'none'
+                                  ? 'LUT'
+                                  : '',
+                                clip.textOverlay ? 'TXT' : '',
                               ]
                                 .filter(Boolean)
                                 .join(' · ')}
@@ -1206,11 +1220,11 @@ export function TimelinePanel({
                           </div>
 
                           {track.type === 'audio' && media?.waveformPeaks && rowH >= 44 && (
-                            <div className="px-2 flex items-end gap-[1px] h-3.5 mt-0.5 opacity-80 pointer-events-none">
+                            <div className="px-2 flex items-end gap-[1px] h-3.5 mt-0.5 opacity-85 pointer-events-none">
                               {media.waveformPeaks.slice(0, 42).map((p, idx) => (
                                 <div
                                   key={idx}
-                                  className="flex-1 bg-sky-300/80 rounded-t-[1px]"
+                                  className="flex-1 bg-white/80 rounded-t-[1px]"
                                   style={{ height: `${Math.max(15, Math.round(p * 100))}%` }}
                                 />
                               ))}
@@ -1268,16 +1282,16 @@ export function TimelinePanel({
             {snapGuideTime !== null && (
               <div
                 style={{ left: `${snapGuideTime * pixelsPerSec}px` }}
-                className="absolute top-0 bottom-0 w-px bg-sky-400 pointer-events-none z-20"
+                className="absolute top-0 bottom-0 w-px bg-blue-500 pointer-events-none z-20"
               />
             )}
 
-            {/* Playhead Needle */}
+            {/* Playhead Needle (Strictly Red-600) */}
             <div
               style={{ left: `${currentTime * pixelsPerSec}px` }}
-              className="absolute top-0 bottom-0 w-px bg-rose-500 pointer-events-none z-30"
+              className="absolute top-0 bottom-0 w-px bg-red-600 pointer-events-none z-30"
             >
-              <div className="w-2.5 h-2.5 bg-rose-500 -ml-[4.5px] rounded-b-sm" />
+              <div className="w-2.5 h-2.5 bg-red-600 -ml-[4.5px] rounded-b-sm" />
             </div>
           </div>
         </div>

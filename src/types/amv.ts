@@ -88,6 +88,88 @@ export interface ClipAudioSettings {
   duckingEnabled: boolean;
 }
 
+export type BlurMode = 'none' | 'gaussian' | 'radial' | 'motion';
+export type ParticlePreset = 'none' | 'sakura' | 'embers' | 'snow' | 'sparkle';
+export type ColorLutPreset =
+  | 'none'
+  | 'makoto-sky'
+  | 'cyberpunk-neon'
+  | 'retro-ova'
+  | 'crimson-noir'
+  | 'sakura-pastel'
+  | 'golden-hour';
+
+export interface ClipEffects {
+  glow: number; // 0..100
+  blurAmount: number; // 0..40
+  blurMode: BlurMode;
+  chromaticAberration: number; // 0..100
+  glitch: number; // 0..100
+  vhsRetro: number; // 0..100
+  filmGrain: number; // 0..100
+  vignette: number; // 0..100
+  cameraShake: number; // 0..100
+  zoomPulse: number; // 0..100
+  speedLines: number; // 0..100
+  mangaHalftone: number; // 0..100
+  lensFlare: number; // 0..100
+  particles: ParticlePreset;
+  effectMix: number; // 0..100
+}
+
+export interface ClipColorGrade {
+  lutPreset: ColorLutPreset;
+  exposure: number; // -50..50
+  brightness: number; // -50..50
+  contrast: number; // -50..50
+  saturation: number; // -100..100
+  vibrance: number; // -50..50
+  temperature: number; // -50..50
+  tint: number; // -50..50
+  highlights: number; // -50..50
+  shadows: number; // -50..50
+  hueShift: number; // -180..180
+  shadowTintColor: string;
+  highlightTintColor: string;
+  splitToneMix: number; // 0..100
+}
+
+export type TextAnimType =
+  | 'none'
+  | 'fade'
+  | 'slide-up'
+  | 'kinetic-pop'
+  | 'typewriter'
+  | 'glitch-reveal';
+
+export type OverlayKind =
+  | 'text'
+  | 'sfx-sticker'
+  | 'manga-bubble'
+  | 'manga-panel'
+  | 'arrow-callout'
+  | 'progress-bar'
+  | 'audio-spectrum';
+
+export interface ClipTextOverlay {
+  kind: OverlayKind;
+  text: string;
+  fontFamily: string;
+  fontSize: number; // 14..140
+  fontWeight: '400' | '600' | '700' | '800';
+  italic: boolean;
+  textColor: string;
+  strokeColor: string;
+  strokeWidth: number; // 0..10
+  shadowBlur: number; // 0..30
+  bgEnabled: boolean;
+  bgColor: string;
+  letterSpacing: number; // -2..20
+  align: 'left' | 'center' | 'right';
+  animation: TextAnimType;
+  accentColor: string;
+}
+
 export interface ProjectSettings {
   width: number;
   height: number;
@@ -128,6 +210,9 @@ export interface Clip {
   transform?: ClipTransform;
   keyframes?: ClipKeyframes;
   audio?: ClipAudioSettings;
+  effects?: ClipEffects;
+  colorGrade?: ClipColorGrade;
+  textOverlay?: ClipTextOverlay;
 }
 
 export interface Marker {
@@ -223,7 +308,6 @@ export interface TemplatePreset {
   name: string;
   category: string;
   description: string;
-  thumbnailUrl: string;
   aspectLabel: string;
   settings: ProjectSettings;
   tracks: Track[];

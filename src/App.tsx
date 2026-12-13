@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { LandingPage } from './components/LandingPage';
 import { NewProjectWizardModal } from './components/NewProjectWizardModal';
+import { PremiumModal } from './components/PremiumModal';
 import { ProjectHub } from './components/ProjectHub';
 import { StorageMonitorModal } from './components/StorageMonitorModal';
 import { StudioWorkspace } from './components/StudioWorkspace';
@@ -25,11 +27,13 @@ import {
   saveLocalVersion,
 } from './lib/storage';
 import { generateId } from './lib/templates';
+import { ThemeProvider, useProPlan } from './lib/theme';
 import type { AmvProject, ProjectVersion, StorageBreakdown } from './types/amv';
 
 function StudioApp() {
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [screen, setScreen] = useState<'landing' | 'hub'>('landing');
   const [projects, setProjects] = useState<AmvProject[]>([]);
   const [loadingProjects, setLoadingProjects] = useState(true);
   const [syncingCloud, setSyncingCloud] = useState(false);
@@ -42,7 +46,10 @@ function StudioApp() {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardTemplateId, setWizardTemplateId] = useState<string | undefined>(undefined);
   const [storageModalOpen, setStorageModalOpen] = useState(false);
+  const [proModalOpen, setProModalOpen] = useState(false);
   const [bannerMessage, setBannerMessage] = useState<string | null>(null);
+
+  const { isPro, activatePro, deactivatePro } = useProPlan(user?.uid || null);
 
   const autosaveTimerRef = useRef<number | null>(null);
   const editCounterRef = useRef<number>(0);
@@ -194,6 +201,7 @@ function StudioApp() {
     }
     setProjects((prev) => [project, ...prev]);
     setWizardOpen(false);
+    setScreen('hub');
     await handleOpenProject(project);
     await createCheckpoint('Initial Template Setup', 'template', project);
   };
@@ -304,6 +312,7 @@ function StudioApp() {
       }
       setProjects((prev) => [project, ...prev]);
       await refreshStorageStats();
+      setScreen('hub');
       await handleOpenProject(project);
       setBannerMessage(`Imported "${project.name}".`);
     } catch (err) {
@@ -332,9 +341,12 @@ function StudioApp() {
     setBannerMessage(`Synced "${updated.name}" to your cloud account.`);
   };
 
-  const handleSignIn = async () => {
+  const handleSignIn = async (enterHubOnSuccess = false) => {
     try {
-      await signInWithGoogle();
+      const signedUser = await signInWithGoogle();
+      if (signedUser && enterHubOnSuccess) {
+        setScreen('hub');
+      }
     } catch (err) {
       setBannerMessage(err instanceof Error ? err.message : 'Google sign-in cancelled.');
     }
@@ -347,7 +359,7 @@ function StudioApp() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#0B0D11] flex items-center justify-center text-xs text-slate-400">
+      <div className="min-h-screen bg-zinc-50 dark:bg-[#0B0C0E] flex items-center justify-center text-xs text-zinc-500 dark:text-zinc-400">
         Initializing Studio Workspace...
       </div>
     );
@@ -356,12 +368,12 @@ function StudioApp() {
   return (
     <>
       {bannerMessage && (
-        <div className="fixed bottom-4 right-4 z-50 max-w-sm bg-[#1A1E28] border border-white/15 text-xs text-slate-100 px-4 py-3 rounded-xl shadow-xl flex items-center justify-between gap-4">
+        <div className="fixed bottom-4 right-4 z-50 max-w-sm bg-white dark:bg-[#16171C] border border-zinc-200 dark:border-white/[0.12] text-xs text-zinc-900 dark:text-zinc-100 px-4 py-3 rounded-lg shadow-lg flex items-center justify-between gap-4">
           <span>{bannerMessage}</span>
           <button
             type="button"
             onClick={() => setBannerMessage(null)}
-            className="text-slate-400 hover:text-white shrink-0"
+            className="text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white shrink-0"
           >
             Dismiss
           </button>
@@ -373,22 +385,35 @@ function StudioApp() {
           project={activeProject}
           versions={activeVersions}
           user={user}
+          isPro={isPro}
           saveStatus={saveStatus}
           onUpdateProject={handleUpdateProject}
           onCreateCheckpoint={createCheckpoint}
           onRestoreVersion={handleRestoreVersion}
           onExportProject={handleExportProject}
           onOpenStorageMonitor={() => setStorageModalOpen(true)}
+          onOpenProModal={() => setProModalOpen(true)}
           onBackToHub={() => {
             setActiveProjectId(null);
+            setScreen('hub');
             loadLocalAndMergeCloud(user);
           }}
+        />
+      ) : screen === 'landing' ? (
+        <LandingPage
+          user={user}
+          isPro={isPro}
+          projectCount={projects.length}
+          onSignUpOrIn={() => handleSignIn(true)}
+          onEnterStudio={() => setScreen('hub')}
+          onOpenProModal={() => setProModalOpen(true)}
         />
       ) : (
         <ProjectHub
           projects={projects}
           loading={loadingProjects}
           user={user}
+          isPro={isPro}
           syncingCloud={syncingCloud}
           storageStats={storageStats}
           onOpenProject={handleOpenProject}
@@ -401,10 +426,12 @@ function StudioApp() {
           onExportProject={handleExportProject}
           onImportProjectFile={handleImportProjectFile}
           onSyncProjectToCloud={handleSyncProjectToCloud}
-          onSignIn={handleSignIn}
+          onSignIn={() => handleSignIn(false)}
           onSignOut={handleSignOut}
           onSyncAllFromCloud={() => loadLocalAndMergeCloud(user)}
           onOpenStorageMonitor={() => setStorageModalOpen(true)}
+          onOpenProModal={() => setProModalOpen(true)}
+          onGoHome={() => setScreen('landing')}
         />
       )}
 
@@ -427,6 +454,22 @@ function StudioApp() {
           setProjects(refreshed);
         }}
       />
+
+      <PremiumModal
+        isOpen={proModalOpen}
+        isPro={isPro}
+        isSignedIn={Boolean(user)}
+        onClose={() => setProModalOpen(false)}
+        onActivatePro={() => {
+          activatePro();
+          setBannerMessage('KomaEdit Pro activated. AI Director features are now unlocked.');
+        }}
+        onDeactivatePro={() => {
+          deactivatePro();
+          setBannerMessage('Switched back to KomaEdit Free.');
+        }}
+        onSignIn={() => handleSignIn(false)}
+      />
     </>
   );
 }
@@ -434,7 +477,9 @@ function StudioApp() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <StudioApp />
+      <ThemeProvider>
+        <StudioApp />
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }

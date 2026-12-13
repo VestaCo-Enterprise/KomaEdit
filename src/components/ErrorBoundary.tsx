@@ -41,18 +41,18 @@ export class ErrorBoundary extends Component<Props, State> {
       }
 
       return (
-        <div className="min-h-screen bg-[#0B0D11] text-slate-100 flex items-center justify-center p-6">
-          <div className="max-w-lg w-full bg-[#13161D] border border-white/10 rounded-xl p-6 space-y-4">
-            <div className="flex items-center gap-3 text-rose-400">
+        <div className="min-h-screen bg-zinc-50 dark:bg-[#0B0C0E] text-zinc-900 dark:text-zinc-100 flex items-center justify-center p-6">
+          <div className="max-w-lg w-full bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/10 rounded-xl p-6 space-y-4 shadow-sm">
+            <div className="flex items-center gap-3 text-red-600 dark:text-red-400">
               <AlertTriangle className="w-5 h-5 shrink-0" />
-              <h2 className="text-lg font-semibold text-white">Workspace Recovery</h2>
+              <h2 className="text-lg font-semibold text-zinc-950 dark:text-white">Workspace Recovery</h2>
             </div>
-            <p className="text-sm text-slate-300 leading-relaxed">{displayMessage}</p>
+            <p className="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">{displayMessage}</p>
             <div className="flex items-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={this.handleReset}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-rose-600 hover:bg-rose-500 text-white rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-950 rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
                 <RotateCcw className="w-4 h-4" />
                 Return to Workspace

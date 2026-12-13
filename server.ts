@@ -1,3 +1,4 @@
+import { GoogleGenAI, Type } from '@google/genai';
 import express from 'express';
 import dns from 'node:dns/promises';
 import net from 'node:net';
@@ -6,6 +7,21 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 
 dotenv.config();
+
+function getGeminiClient(): GoogleGenAI {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error('GEMINI_API_KEY is not configured in Settings > Secrets.');
+  }
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
+      },
+    },
+  });
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -154,10 +170,116 @@ function isAllowedMediaContentType(contentType: string, pathname: string): boole
 
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: '8mb' }));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
+  });
+
+  app.post('/api/ai/cut-plan', async (req, res) => {
+    try {
+      const ai = getGeminiClient();
+      const projectName = String(req.body?.projectName || 'AMV Edit').slice(0, 100);
+      const bpm = Number(req.body?.bpm) || 128;
+      const durationSec = Math.max(5, Math.min(600, Number(req.body?.durationSec) || 30));
+      const stylePrompt = String(req.body?.stylePrompt || 'High-energy sakuga beat-sync').slice(0, 300);
+      const mediaNames = Array.isArray(req.body?.mediaNames)
+        ? req.body.mediaNames.slice(0, 20).map((s: unknown) => String(s).slice(0, 80))
+        : [];
+
+      const prompt = [
+        `Design an AMV (Anime Music Video) editing blueprint for "${projectName}".`,
+        `Tempo: ${bpm} BPM. Duration: ${durationSec}s. Style goal: ${stylePrompt}.`,
+        mediaNames.length > 0 ? `Imported media clips: ${mediaNames.join(', ')}.` : '',
+        'Return realistic timestamps aligned with the tempo, a recommended LUT id (one of: makoto-sky, cyberpunk-neon, retro-ova, crimson-noir, sakura-pastel, golden-hour), punchy opening title text, and 5-8 beat-synced cut/transition cues.',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: prompt,
+        config: {
+          systemInstruction:
+            'You are an experienced AMV editor and motion director. Output concise, practical timeline cues.',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              summary: { type: Type.STRING },
+              recommendedLut: { type: Type.STRING },
+              titleSuggestion: { type: Type.STRING },
+              suggestedCuts: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    timeSec: { type: Type.NUMBER },
+                    label: { type: Type.STRING },
+                    beatTransition: { type: Type.STRING },
+                    fxNote: { type: Type.STRING },
+                  },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      const raw = (response.text || '{}').trim();
+      res.json(JSON.parse(raw));
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'AI cut plan request failed.';
+      res.status(msg.includes('GEMINI_API_KEY') ? 503 : 500).json({ error: msg });
+    }
+  });
+
+  app.post('/api/ai/analyze-frame', async (req, res) => {
+    try {
+      const ai = getGeminiClient();
+      const imageBase64 = typeof req.body?.imageBase64 === 'string' ? req.body.imageBase64 : '';
+      const mimeType = typeof req.body?.mimeType === 'string' ? req.body.mimeType : 'image/jpeg';
+      const userPrompt = String(req.body?.prompt || 'Analyze this anime frame for AMV color grading, FX, and title copy.').slice(0, 300);
+
+      if (!imageBase64 || imageBase64.length > 6_000_000) {
+        res.status(400).json({ error: 'Valid frame image payload (under 4MB) is required.' });
+        return;
+      }
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: {
+          parts: [
+            { inlineData: { mimeType, data: imageBase64 } },
+            {
+              text: `${userPrompt}\nChoose recommendedLut from: makoto-sky, cyberpunk-neon, retro-ova, crimson-noir, sakura-pastel, golden-hour. Suggest 0-100 intensities for glow, speedLines, glitch, vignette, and a short title/SFX text.`,
+            },
+          ],
+        },
+        config: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              moodSummary: { type: Type.STRING },
+              recommendedLut: { type: Type.STRING },
+              glow: { type: Type.NUMBER },
+              speedLines: { type: Type.NUMBER },
+              glitch: { type: Type.NUMBER },
+              vignette: { type: Type.NUMBER },
+              suggestedTitle: { type: Type.STRING },
+              suggestedSfx: { type: Type.STRING },
+            },
+          },
+        },
+      });
+
+      const raw = (response.text || '{}').trim();
+      res.json(JSON.parse(raw));
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'AI frame analysis failed.';
+      res.status(msg.includes('GEMINI_API_KEY') ? 503 : 500).json({ error: msg });
+    }
   });
 
   app.post('/api/probe-media', async (req, res) => {

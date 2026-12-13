@@ -18,6 +18,12 @@ import {
   findNearestBeatTime,
   type BeatGridPoint,
 } from '../lib/audioBeatEngine';
+import {
+  COLOR_LUT_DEFINITIONS,
+  computeColorFilterCss,
+  computeEffectsFilterCss,
+  DEFAULT_CLIP_EFFECTS,
+} from '../lib/fxColorEngine';
 import { getMediaBlob, getSequenceBlobs } from '../lib/storage';
 import {
   computeEffectiveSourceTime,
@@ -26,7 +32,14 @@ import {
   DEFAULT_CLIP_TRANSFORM,
   evaluateKeyframeTrack,
 } from '../lib/transformEngine';
-import type { AmvProject, Clip, MediaManifestItem, Track } from '../types/amv';
+import type {
+  AmvProject,
+  Clip,
+  ClipEffects,
+  ClipTextOverlay,
+  MediaManifestItem,
+  Track,
+} from '../types/amv';
 
 interface ProgramMonitorProps {
   project: AmvProject;
@@ -58,6 +71,418 @@ function hexToRgb(hex: string): [number, number, number] {
   ];
 }
 
+function renderEffectOverlays(
+  fx: ClipEffects,
+  currentTime: number,
+  colorGrade?: Clip['colorGrade'],
+) {
+  const mix = (fx.effectMix ?? 100) / 100;
+  const lut = colorGrade ? COLOR_LUT_DEFINITIONS[colorGrade.lutPreset || 'none'] : null;
+
+  return (
+    <>
+      {/* Color LUT Tint Overlay */}
+      {lut && lut.tintOpacity > 0 && (
+        <div
+          style={{
+            background: lut.tintOverlay,
+            mixBlendMode: lut.tintBlend,
+            opacity: lut.tintOpacity,
+          }}
+          className="absolute inset-0 pointer-events-none"
+        />
+      )}
+
+      {/* Split Toning Shadows / Highlights Tint */}
+      {colorGrade && colorGrade.splitToneMix > 0 && (
+        <div
+          style={{
+            background: `linear-gradient(180deg, ${colorGrade.highlightTintColor}, ${colorGrade.shadowTintColor})`,
+            mixBlendMode: 'soft-light',
+            opacity: (colorGrade.splitToneMix / 100) * 0.75,
+          }}
+          className="absolute inset-0 pointer-events-none"
+        />
+      )}
+
+      {/* Anamorphic Lens Flare */}
+      {fx.lensFlare > 0 && mix > 0 && (
+        <div
+          style={{ opacity: (fx.lensFlare / 100) * mix * 0.85 }}
+          className="absolute inset-0 pointer-events-none overflow-hidden"
+        >
+          <div
+            style={{
+              background:
+                'radial-gradient(circle at 28% 32%, rgba(255,244,214,0.85) 0%, rgba(56,189,248,0.28) 28%, transparent 62%)',
+              mixBlendMode: 'screen',
+            }}
+            className="w-full h-full"
+          />
+          <div
+            style={{
+              top: '31%',
+              background:
+                'linear-gradient(90deg, transparent 0%, rgba(56,189,248,0.7) 30%, rgba(255,255,255,0.9) 50%, rgba(244,63,94,0.5) 70%, transparent 100%)',
+              mixBlendMode: 'screen',
+            }}
+            className="absolute inset-x-0 h-1.5 blur-[2px]"
+          />
+        </div>
+      )}
+
+      {/* Anime Speed Lines */}
+      {fx.speedLines > 0 && mix > 0 && (
+        <svg
+          viewBox="0 0 200 112"
+          preserveAspectRatio="none"
+          style={{ opacity: (fx.speedLines / 100) * mix * 0.75 }}
+          className="absolute inset-0 w-full h-full pointer-events-none"
+        >
+          {Array.from({ length: 24 }, (_, idx) => {
+            const angle = ((idx / 24) * Math.PI * 2) + (Math.floor(currentTime * 12) % 3) * 0.08;
+            const x1 = 100 + Math.cos(angle) * 52;
+            const y1 = 56 + Math.sin(angle) * 32;
+            const x2 = 100 + Math.cos(angle) * 120;
+            const y2 = 56 + Math.sin(angle) * 80;
+            return (
+              <line
+                key={idx}
+                x1={x1}
+                y1={y1}
+                x2={x2}
+                y2={y2}
+                stroke="rgba(255,255,255,0.85)"
+                strokeWidth={idx % 3 === 0 ? '1.6' : '0.8'}
+              />
+            );
+          })}
+        </svg>
+      )}
+
+      {/* Manga Screentone / Halftone */}
+      {fx.mangaHalftone > 0 && mix > 0 && (
+        <div
+          style={{
+            opacity: (fx.mangaHalftone / 100) * mix * 0.45,
+            backgroundImage: 'radial-gradient(rgba(255,255,255,0.85) 1px, transparent 1px)',
+            backgroundSize: '6px 6px',
+            mixBlendMode: 'overlay',
+          }}
+          className="absolute inset-0 pointer-events-none"
+        />
+      )}
+
+      {/* VHS Scanlines & Tracking Bar */}
+      {fx.vhsRetro > 0 && mix > 0 && (
+        <div
+          style={{
+            opacity: (fx.vhsRetro / 100) * mix * 0.65,
+            backgroundImage:
+              'repeating-linear-gradient(0deg, rgba(0,0,0,0.45) 0px, rgba(0,0,0,0.45) 1px, transparent 1px, transparent 3px)',
+          }}
+          className="absolute inset-0 pointer-events-none"
+        >
+          <div
+            style={{ top: `${((currentTime * 35) % 95).toFixed(1)}%` }}
+            className="absolute inset-x-0 h-2 bg-white/15 blur-[1px]"
+          />
+        </div>
+      )}
+
+      {/* Digital Glitch Slices */}
+      {fx.glitch > 0 && mix > 0 && (
+        <div
+          style={{ opacity: (fx.glitch / 100) * mix * 0.7 }}
+          className="absolute inset-0 pointer-events-none overflow-hidden"
+        >
+          <div
+            style={{
+              top: `${((currentTime * 190) % 75).toFixed(0)}%`,
+              transform: `translateX(${Math.sin(currentTime * 80) * 14}px)`,
+            }}
+            className="absolute inset-x-0 h-3 bg-cyan-400/25 mix-blend-screen"
+          />
+          <div
+            style={{
+              top: `${((currentTime * 130 + 35) % 85).toFixed(0)}%`,
+              transform: `translateX(${Math.cos(currentTime * 95) * -14}px)`,
+            }}
+            className="absolute inset-x-0 h-2 bg-rose-500/30 mix-blend-screen"
+          />
+        </div>
+      )}
+
+      {/* Film Grain */}
+      {fx.filmGrain > 0 && mix > 0 && (
+        <div
+          style={{
+            opacity: (fx.filmGrain / 100) * mix * 0.3,
+            backgroundImage:
+              'radial-gradient(rgba(255,255,255,0.4) 0.7px, transparent 0.7px), radial-gradient(rgba(0,0,0,0.4) 0.7px, transparent 0.7px)',
+            backgroundSize: '4px 4px',
+            backgroundPosition: `${Math.round(currentTime * 137) % 12}px ${Math.round(currentTime * 91) % 12}px`,
+          }}
+          className="absolute inset-0 pointer-events-none"
+        />
+      )}
+
+      {/* Particle System (Sakura, Embers, Snow, Sparkle) */}
+      {fx.particles && fx.particles !== 'none' && mix > 0 && (
+        <div
+          style={{ opacity: mix }}
+          className="absolute inset-0 pointer-events-none overflow-hidden"
+        >
+          {Array.from({ length: 14 }, (_, i) => {
+            const xPct = (i * 7.3 + Math.sin(currentTime * 1.4 + i) * 6 + currentTime * 4) % 100;
+            const yRaw =
+              fx.particles === 'embers'
+                ? 100 - ((currentTime * 22 + i * 13) % 110)
+                : (currentTime * 18 + i * 11) % 110;
+            const color =
+              fx.particles === 'sakura'
+                ? '#FDA4AF'
+                : fx.particles === 'embers'
+                  ? '#FB923C'
+                  : fx.particles === 'sparkle'
+                    ? '#FDE047'
+                    : '#F8FAFC';
+            const size = fx.particles === 'sakura' ? 6 : fx.particles === 'sparkle' ? 5 : 4;
+            return (
+              <div
+                key={i}
+                style={{
+                  left: `${Math.max(0, Math.min(98, xPct))}%`,
+                  top: `${yRaw}%`,
+                  width: `${size}px`,
+                  height: fx.particles === 'sakura' ? `${size * 0.65}px` : `${size}px`,
+                  backgroundColor: color,
+                  transform: `rotate(${Math.round(currentTime * 90 + i * 40)}deg)`,
+                }}
+                className="absolute rounded-full blur-[0.3px] opacity-85"
+              />
+            );
+          })}
+        </div>
+      )}
+
+      {/* Cinematic Vignette */}
+      {fx.vignette > 0 && mix > 0 && (
+        <div
+          style={{
+            opacity: (fx.vignette / 100) * mix,
+            background:
+              'radial-gradient(circle, transparent 42%, rgba(0,0,0,0.88) 100%)',
+          }}
+          className="absolute inset-0 pointer-events-none"
+        />
+      )}
+    </>
+  );
+}
+
+function TextOverlayLayer({
+  overlay,
+  clipLocalTime,
+  clipDuration,
+  meterLevel,
+  currentTime,
+  zIndex,
+}: {
+  overlay: ClipTextOverlay;
+  clipLocalTime: number;
+  clipDuration: number;
+  meterLevel: number;
+  currentTime: number;
+  zIndex: number;
+}) {
+  const animProgress = Math.max(0, Math.min(1, clipLocalTime / 0.35));
+  let animOpacity = 1;
+  let animTransform = '';
+  let displayText = overlay.text;
+
+  if (overlay.animation === 'fade') {
+    animOpacity = animProgress;
+  } else if (overlay.animation === 'slide-up') {
+    animOpacity = animProgress;
+    animTransform = `translateY(${((1 - animProgress) * 28).toFixed(1)}px)`;
+  } else if (overlay.animation === 'kinetic-pop') {
+    const scalePop = animProgress < 0.7 ? 0.5 + (animProgress / 0.7) * 0.62 : 1.12 - ((animProgress - 0.7) / 0.3) * 0.12;
+    animTransform = `scale(${scalePop.toFixed(3)})`;
+  } else if (overlay.animation === 'typewriter') {
+    const charCount = Math.max(
+      1,
+      Math.round((clipLocalTime / Math.max(0.4, clipDuration * 0.6)) * overlay.text.length),
+    );
+    displayText = overlay.text.slice(0, charCount);
+  } else if (overlay.animation === 'glitch-reveal' && clipLocalTime < 0.35) {
+    animTransform = `translateX(${(Math.sin(currentTime * 120) * 8).toFixed(1)}px)`;
+  }
+
+  // Scale font size nicely for monitor container (~45% of 1080p scale)
+  const scaledPx = Math.max(12, Math.round(overlay.fontSize * 0.45));
+
+  if (overlay.kind === 'progress-bar') {
+    const pct = Math.max(0, Math.min(100, (clipLocalTime / Math.max(0.1, clipDuration)) * 100));
+    return (
+      <div
+        style={{ zIndex, opacity: animOpacity }}
+        className="absolute inset-x-6 bottom-6 pointer-events-none space-y-1"
+      >
+        <div className="flex justify-between text-[10px] font-mono uppercase tracking-wider text-white">
+          <span>{displayText}</span>
+          <span>{Math.round(pct)}%</span>
+        </div>
+        <div className="h-2 bg-black/60 border border-white/20 rounded-full overflow-hidden">
+          <div
+            style={{ width: `${pct}%`, backgroundColor: overlay.accentColor }}
+            className="h-full transition-all duration-75"
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (overlay.kind === 'audio-spectrum') {
+    const bars = 18;
+    const baseLevel = Math.max(18, meterLevel);
+    return (
+      <div
+        style={{ zIndex, opacity: animOpacity }}
+        className="absolute inset-x-8 bottom-5 h-12 flex items-end justify-center gap-1 pointer-events-none"
+      >
+        {Array.from({ length: bars }, (_, idx) => {
+          const wave = Math.abs(Math.sin(currentTime * 10 + idx * 0.65));
+          const hPct = Math.max(12, Math.min(100, baseLevel * (0.4 + wave * 0.75)));
+          return (
+            <div
+              key={idx}
+              style={{ height: `${hPct}%`, backgroundColor: overlay.accentColor }}
+              className="flex-1 max-w-2 rounded-t-xs opacity-90"
+            />
+          );
+        })}
+      </div>
+    );
+  }
+
+  if (overlay.kind === 'manga-panel') {
+    return (
+      <div
+        style={{ zIndex, opacity: animOpacity, transform: animTransform }}
+        className="absolute inset-4 border-4 border-white shadow-2xl pointer-events-none flex items-end justify-start p-3"
+      >
+        <div
+          style={{ backgroundColor: overlay.accentColor, fontFamily: overlay.fontFamily }}
+          className="px-2.5 py-1 text-xs font-extrabold tracking-widest text-white uppercase"
+        >
+          {displayText}
+        </div>
+      </div>
+    );
+  }
+
+  if (overlay.kind === 'manga-bubble') {
+    return (
+      <div
+        style={{ zIndex, opacity: animOpacity, transform: animTransform }}
+        className="absolute inset-0 flex items-center justify-center pointer-events-none p-6"
+      >
+        <div className="relative bg-white text-black px-5 py-3 rounded-[28px] border-[3px] border-black shadow-xl max-w-[70%]">
+          <span
+            style={{
+              fontFamily: overlay.fontFamily,
+              fontSize: `${Math.min(34, scaledPx)}px`,
+              fontWeight: overlay.fontWeight,
+              fontStyle: overlay.italic ? 'italic' : 'normal',
+            }}
+            className="block leading-tight text-center"
+          >
+            {displayText}
+          </span>
+          <div className="absolute -bottom-3 left-8 w-5 h-5 bg-white border-r-[3px] border-b-[3px] border-black rotate-45" />
+        </div>
+      </div>
+    );
+  }
+
+  if (overlay.kind === 'arrow-callout') {
+    return (
+      <div
+        style={{ zIndex, opacity: animOpacity, transform: animTransform }}
+        className="absolute inset-0 flex items-center justify-center pointer-events-none"
+      >
+        <div
+          style={{ borderColor: overlay.accentColor }}
+          className="flex items-center gap-2 px-3 py-1.5 bg-black/80 border-2 rounded-lg"
+        >
+          <span style={{ color: overlay.accentColor }} className="text-base font-black">
+            ➜
+          </span>
+          <span
+            style={{
+              fontFamily: overlay.fontFamily,
+              color: overlay.textColor,
+              fontSize: `${Math.min(28, scaledPx)}px`,
+              fontWeight: overlay.fontWeight,
+            }}
+          >
+            {displayText}
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  // 'text' or 'sfx-sticker'
+  const isSfx = overlay.kind === 'sfx-sticker';
+  const alignClass =
+    overlay.align === 'left'
+      ? 'justify-start text-left'
+      : overlay.align === 'right'
+        ? 'justify-end text-right'
+        : 'justify-center text-center';
+
+  return (
+    <div
+      style={{ zIndex }}
+      className={`absolute inset-0 flex items-center px-6 pointer-events-none ${alignClass}`}
+    >
+      <div
+        style={{
+          opacity: animOpacity,
+          transform: `${animTransform} ${isSfx ? 'rotate(-8deg)' : ''}`,
+          backgroundColor: overlay.bgEnabled ? overlay.bgColor : 'transparent',
+          padding: overlay.bgEnabled ? '6px 14px' : undefined,
+          borderRadius: overlay.bgEnabled ? '8px' : undefined,
+        }}
+      >
+        <span
+          style={{
+            fontFamily: overlay.fontFamily,
+            fontSize: `${scaledPx}px`,
+            fontWeight: overlay.fontWeight,
+            fontStyle: overlay.italic ? 'italic' : 'normal',
+            color: overlay.textColor,
+            letterSpacing: `${overlay.letterSpacing}px`,
+            WebkitTextStroke:
+              overlay.strokeWidth > 0
+                ? `${Math.max(0.5, overlay.strokeWidth * 0.45)}px ${overlay.strokeColor}`
+                : undefined,
+            textShadow:
+              overlay.shadowBlur > 0
+                ? `0 2px ${overlay.shadowBlur}px rgba(0,0,0,0.85)${isSfx ? `, 3px 3px 0 ${overlay.accentColor}` : ''}`
+                : undefined,
+          }}
+          className="leading-none select-none inline-block"
+        >
+          {displayText}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 interface VisualLayerProps {
   clip: Clip;
   sourceClip: Clip;
@@ -69,6 +494,7 @@ interface VisualLayerProps {
   useProxies: boolean;
   beatGrid: BeatGridPoint[];
   currentTime: number;
+  meterLevel: number;
   zIndex: number;
 }
 
@@ -83,6 +509,7 @@ function VisualLayer({
   useProxies,
   beatGrid,
   currentTime,
+  meterLevel,
   zIndex,
 }: VisualLayerProps) {
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
@@ -94,10 +521,12 @@ function VisualLayer({
   const keyCanvasRef = useRef<HTMLCanvasElement>(null);
 
   const tr = clip.transform || DEFAULT_CLIP_TRANSFORM;
+  const fx = clip.effects || DEFAULT_CLIP_EFFECTS;
   const kf = clip.keyframes;
 
-  // Load media blob
+  // Load media blob if not a pure text/overlay clip
   useEffect(() => {
+    if (clip.textOverlay) return;
     let cancelled = false;
     const toRevoke: string[] = [];
 
@@ -145,7 +574,7 @@ function VisualLayer({
       cancelled = true;
       toRevoke.forEach((u) => URL.revokeObjectURL(u));
     };
-  }, [media?.id, media?.kind, media?.needsRelink, media?.proxyStatus, useProxies]);
+  }, [clip.textOverlay, media?.id, media?.kind, media?.needsRelink, media?.proxyStatus, useProxies]);
 
   const { sourceTime, instantSpeed } = computeEffectiveSourceTime(
     sourceClip,
@@ -156,7 +585,7 @@ function VisualLayer({
   // Sync video playback with speed, reverse, and freeze frame
   useEffect(() => {
     const vid = videoRef.current;
-    if (!vid || media?.kind !== 'video' || !objectUrl) return;
+    if (!vid || clip.textOverlay || media?.kind !== 'video' || !objectUrl) return;
     const seekThreshold = tr.reversed || tr.freezeFrame ? 0.04 : 0.18;
     if (Math.abs(vid.currentTime - sourceTime) > seekThreshold) {
       vid.currentTime = Math.max(0, Math.min(vid.duration || sourceTime, sourceTime));
@@ -168,10 +597,10 @@ function VisualLayer({
     } else if (!vid.paused) {
       vid.pause();
     }
-  }, [sourceTime, isPlaying, playbackRate, instantSpeed, tr.reversed, tr.freezeFrame, media?.kind, objectUrl]);
+  }, [clip.textOverlay, sourceTime, isPlaying, playbackRate, instantSpeed, tr.reversed, tr.freezeFrame, media?.kind, objectUrl]);
 
   // Real-time Chroma Key / Luma Key canvas processor
-  const keyingActive = Boolean(tr.chromaKeyEnabled || tr.lumaKeyEnabled);
+  const keyingActive = !clip.textOverlay && Boolean(tr.chromaKeyEnabled || tr.lumaKeyEnabled);
   useEffect(() => {
     if (!keyingActive) return;
     let raf = 0;
@@ -239,24 +668,49 @@ function VisualLayer({
     currentTime,
   ]);
 
+  if (clip.textOverlay) {
+    return (
+      <TextOverlayLayer
+        overlay={clip.textOverlay}
+        clipLocalTime={clipLocalTime}
+        clipDuration={clip.duration}
+        meterLevel={meterLevel}
+        currentTime={currentTime}
+        zIndex={zIndex}
+      />
+    );
+  }
+
   // Evaluate keyframes
-  const x = evaluateKeyframeTrack(kf?.x, clipLocalTime, tr.x);
-  const y = evaluateKeyframeTrack(kf?.y, clipLocalTime, tr.y);
+  let x = evaluateKeyframeTrack(kf?.x, clipLocalTime, tr.x);
+  let y = evaluateKeyframeTrack(kf?.y, clipLocalTime, tr.y);
   let scale = evaluateKeyframeTrack(kf?.scale, clipLocalTime, tr.scale);
   const rotation = evaluateKeyframeTrack(kf?.rotation, clipLocalTime, tr.rotation);
   let opacity = evaluateKeyframeTrack(kf?.opacity, clipLocalTime, tr.opacity) / 100;
   const maskProg = evaluateKeyframeTrack(kf?.maskProgress, clipLocalTime, tr.maskProgress ?? 100);
 
-  // Beat Pulse FX
+  const fxMix = (fx.effectMix ?? 100) / 100;
+
+  // Camera shake effect
+  if (fx.cameraShake > 0 && fxMix > 0) {
+    const amp = (fx.cameraShake / 100) * fxMix * 3.5;
+    x += Math.sin(currentTime * 47) * amp;
+    y += Math.cos(currentTime * 39) * amp;
+  }
+
+  // Beat Pulse FX or Zoom Pulse effect
   let beatFlashAmt = 0;
-  if (tr.beatPulseEnabled && isPlaying && beatGrid.length > 0) {
+  if ((tr.beatPulseEnabled || fx.zoomPulse > 0) && beatGrid.length > 0) {
     const nearest = findNearestBeatTime(currentTime, beatGrid);
     if (nearest !== null) {
       const d = Math.abs(currentTime - nearest);
-      if (d < 0.14) {
-        const strength = 1 - d / 0.14;
-        scale *= 1 + strength * 0.08;
-        beatFlashAmt = strength * 0.25;
+      if (d < 0.16) {
+        const strength = 1 - d / 0.16;
+        const zoomStrength = tr.beatPulseEnabled
+          ? 0.08
+          : ((fx.zoomPulse / 100) * fxMix * 0.14);
+        scale *= 1 + strength * zoomStrength;
+        beatFlashAmt = tr.beatPulseEnabled ? strength * 0.25 : 0;
       }
     }
   }
@@ -297,6 +751,10 @@ function VisualLayer({
   );
 
   const filterParts: string[] = [];
+  const colorCss = computeColorFilterCss(clip.colorGrade);
+  const fxCss = computeEffectsFilterCss(fx);
+  if (colorCss) filterParts.push(colorCss);
+  if (fxCss) filterParts.push(fxCss);
   if (beatFlashAmt > 0) filterParts.push(`brightness(${(1 + beatFlashAmt).toFixed(2)})`);
   if ((tr.sharpen || 0) > 0) filterParts.push(`contrast(${(1 + (tr.sharpen || 0) * 0.003).toFixed(2)})`);
   if ((tr.denoise || 0) > 0) filterParts.push(`blur(${((tr.denoise || 0) * 0.012).toFixed(2)}px)`);
@@ -318,14 +776,16 @@ function VisualLayer({
         style={{
           zIndex,
           opacity,
-          mixBlendMode: tr.blendMode || 'overlay',
+          mixBlendMode: tr.blendMode || 'normal',
           clipPath,
           transform: `translate(${x}%, ${y}%) scale(${scaleX}, ${scaleY}) rotate(${rotation}deg)`,
           transformOrigin: `${tr.anchorX}% ${tr.anchorY}%`,
-          backdropFilter: `contrast(${1 + (tr.sharpen || 0) * 0.004}) brightness(${1 + beatFlashAmt})`,
+          backdropFilter: filterParts.join(' ') || undefined,
         }}
-        className="absolute inset-0 pointer-events-none bg-rose-500/10"
-      />
+        className="absolute inset-0 pointer-events-none"
+      >
+        {renderEffectOverlays(fx, currentTime, clip.colorGrade)}
+      </div>
     );
   }
 
@@ -374,7 +834,7 @@ function VisualLayer({
               <div className="max-w-sm space-y-1.5">
                 <AlertTriangle className="w-5 h-5 text-amber-400 mx-auto" />
                 <div className="text-xs font-medium text-white">{media.name}</div>
-                <p className="text-[11px] text-slate-300">{decodeWarning}</p>
+                <p className="text-[11px] text-zinc-300">{decodeWarning}</p>
               </div>
             </div>
           )}
@@ -397,6 +857,8 @@ function VisualLayer({
           )}
         </>
       ) : null}
+
+      {renderEffectOverlays(fx, currentTime, clip.colorGrade)}
 
       {transitionFlash > 0 && (
         <div
@@ -461,7 +923,6 @@ function AudioLayerPlayer({
     };
   }, [media?.id, media?.needsRelink]);
 
-  // Attach Web Audio DSP graph once per mounted audio element
   useEffect(() => {
     const el = audioRef.current;
     if (!el || !audioUrl || dspNodesRef.current) return;
@@ -503,11 +964,10 @@ function AudioLayerPlayer({
 
       dspNodesRef.current = { gain, lowEq, midEq, highEq, noiseFilter, compressor, panner };
     } catch {
-      // Fallback to plain HTMLAudioElement playback if AudioContext fails
+      // Fallback to native audio
     }
   }, [audioUrl, sharedAudioCtxRef]);
 
-  // Apply real-time DSP gain, fade curves, ducking, 3-band EQ, noise reduction, compressor, pan, pitch/time stretch
   useEffect(() => {
     const aud = audioRef.current;
     if (!aud || !audioUrl) return;
@@ -590,7 +1050,6 @@ export function ProgramMonitor({
   const anyVideoSolo = project.tracks.some((t) => t.type !== 'audio' && t.solo);
   const anyAudioSolo = project.tracks.some((t) => t.type === 'audio' && t.solo);
 
-  // Build dynamic beat grid for Beat Pulse FX
   const beatGrid = useMemo(
     () =>
       buildBeatGridTimes(
@@ -609,7 +1068,6 @@ export function ProgramMonitor({
     ],
   );
 
-  // Resolve ALL active visible visual layers (bottom-to-top stacking order)
   const visibleVideoTracks = project.tracks.filter(
     (t) =>
       t.type !== 'audio' &&
@@ -627,38 +1085,37 @@ export function ProgramMonitor({
   }[] = [];
 
   for (const track of [...visibleVideoTracks].reverse()) {
-    const found = project.clips.find(
+    const matchingClips = project.clips.filter(
       (c) =>
         c.trackId === track.id &&
         currentTime >= c.startTime &&
         currentTime < c.startTime + c.duration,
     );
-    if (!found) continue;
-
-    let sourceClip = found;
-    let localOffset = Math.max(0, currentTime - found.startTime + found.inPoint);
-    if (found.isNestedSequence && found.nestedClips?.length) {
-      const nestedTime = Math.max(0, currentTime - found.startTime + found.inPoint);
-      const subClip = found.nestedClips.find(
-        (sc) => nestedTime >= sc.startTime && nestedTime < sc.startTime + sc.duration,
-      );
-      if (subClip) {
-        sourceClip = subClip;
-        localOffset = nestedTime - subClip.startTime + subClip.inPoint;
+    for (const found of matchingClips) {
+      let sourceClip = found;
+      let localOffset = Math.max(0, currentTime - found.startTime + found.inPoint);
+      if (found.isNestedSequence && found.nestedClips?.length) {
+        const nestedTime = Math.max(0, currentTime - found.startTime + found.inPoint);
+        const subClip = found.nestedClips.find(
+          (sc) => nestedTime >= sc.startTime && nestedTime < sc.startTime + sc.duration,
+        );
+        if (subClip) {
+          sourceClip = subClip;
+          localOffset = nestedTime - subClip.startTime + subClip.inPoint;
+        }
       }
-    }
 
-    const media = project.mediaManifest.find((m) => m.id === sourceClip.mediaId);
-    activeVisualLayers.push({
-      clip: found,
-      sourceClip,
-      media,
-      localOffset,
-      clipLocalTime: Math.max(0, currentTime - found.startTime),
-    });
+      const media = project.mediaManifest.find((m) => m.id === sourceClip.mediaId);
+      activeVisualLayers.push({
+        clip: found,
+        sourceClip,
+        media,
+        localOffset,
+        clipLocalTime: Math.max(0, currentTime - found.startTime),
+      });
+    }
   }
 
-  // Resolve ALL active audio clips across unmuted/soloed audio tracks (Multi-Song Timeline)
   const activeAudioTracks = project.tracks.filter(
     (t) => t.type === 'audio' && !t.muted && (!anyAudioSolo || Boolean(t.solo)),
   );
@@ -681,7 +1138,6 @@ export function ProgramMonitor({
 
   const isDialogueActive = activeAudioEntries.some((entry) => entry.track.isDuckingSource);
 
-  // Active Lyric / Subtitle Cue at playhead
   const activeLyric = project.markers.find(
     (m) =>
       m.kind === 'lyric' &&
@@ -689,7 +1145,6 @@ export function ProgramMonitor({
       currentTime <= (m.endTime ?? m.time + 2.5),
   );
 
-  // Compute live combined audio meter level during playback
   useEffect(() => {
     if (!isPlaying || activeAudioEntries.length === 0) {
       setMeterLevel(0);
@@ -750,7 +1205,7 @@ export function ProgramMonitor({
                 key={`${w}-${idx}`}
                 className={
                   activeLyric.karaoke && idx < highlightedCount
-                    ? 'text-rose-400 transition-colors'
+                    ? 'text-blue-400 transition-colors'
                     : 'text-white'
                 }
               >
@@ -767,20 +1222,20 @@ export function ProgramMonitor({
   return (
     <div
       ref={stageContainerRef}
-      className="flex flex-col h-full bg-[#0E1117] border border-white/[0.08] rounded-xl overflow-hidden"
+      className="flex flex-col h-full bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/[0.08] rounded-xl overflow-hidden"
     >
       {/* Monitor Header */}
-      <div className="px-4 py-2 border-b border-white/[0.08] bg-[#13161D] flex items-center justify-between gap-4">
+      <div className="px-4 py-2 border-b border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#121317] flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          <span className="text-xs font-medium text-slate-200 whitespace-nowrap">
+          <span className="text-xs font-semibold text-zinc-950 dark:text-zinc-100 whitespace-nowrap">
             Program Monitor
           </span>
-          <span className="text-[11px] font-mono tabular-nums text-slate-400 truncate">
+          <span className="text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400 truncate">
             {project.settings.width}×{project.settings.height} · {project.settings.fps}fps
             {project.bpm ? ` · ${project.bpm} BPM` : ''}
           </span>
           {playbackRate !== 1 && isPlaying && (
-            <span className="text-[11px] font-mono tabular-nums text-rose-400 whitespace-nowrap">
+            <span className="text-[11px] font-mono tabular-nums text-blue-600 dark:text-blue-400 whitespace-nowrap">
               {playbackRate}×
             </span>
           )}
@@ -793,8 +1248,8 @@ export function ProgramMonitor({
             title="Toggle lightweight proxy playback"
             className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-md border transition-colors whitespace-nowrap ${
               useProxies
-                ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
-                : 'bg-[#0B0D11] border-white/10 text-slate-400 hover:text-slate-200'
+                ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
+                : 'bg-white dark:bg-[#0B0C0E] border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-200'
             }`}
           >
             <Zap className="w-3 h-3" />
@@ -807,8 +1262,8 @@ export function ProgramMonitor({
             title="Rule of thirds & center guides"
             className={`p-1.5 rounded-md border transition-colors ${
               showGridGuides
-                ? 'bg-white/10 border-white/25 text-white'
-                : 'bg-[#0B0D11] border-white/10 text-slate-400 hover:text-white'
+                ? 'bg-zinc-900 dark:bg-white/10 border-zinc-900 dark:border-white/25 text-white'
+                : 'bg-white dark:bg-[#0B0C0E] border-zinc-200 dark:border-white/10 text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
             }`}
           >
             <Grid3x3 className="w-3.5 h-3.5" />
@@ -820,8 +1275,8 @@ export function ProgramMonitor({
             title="Title/action safe zones"
             className={`p-1.5 rounded-md border transition-colors ${
               showSafeMargins
-                ? 'bg-white/10 border-white/25 text-white'
-                : 'bg-[#0B0D11] border-white/10 text-slate-400 hover:text-white'
+                ? 'bg-zinc-900 dark:bg-white/10 border-zinc-900 dark:border-white/25 text-white'
+                : 'bg-white dark:bg-[#0B0C0E] border-zinc-200 dark:border-white/10 text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
             }`}
           >
             <Maximize2 className="w-3.5 h-3.5" />
@@ -831,18 +1286,18 @@ export function ProgramMonitor({
             type="button"
             onClick={handleFullscreen}
             title="Fullscreen preview"
-            className="p-1.5 rounded-md border bg-[#0B0D11] border-white/10 text-slate-400 hover:text-white transition-colors"
+            className="p-1.5 rounded-md border bg-white dark:bg-[#0B0C0E] border-zinc-200 dark:border-white/10 text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition-colors"
           >
             <Expand className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Canvas Viewport + Side Audio Meter */}
-      <div className="flex-1 min-h-[200px] p-3 flex items-center justify-center gap-3 bg-[#08090C] overflow-hidden">
+      {/* Canvas Viewport + Side Audio Meter (Keep stage dark for color/frame accuracy) */}
+      <div className="flex-1 min-h-[200px] p-3 flex items-center justify-center gap-3 bg-zinc-950 overflow-hidden">
         <div className="flex-1 h-full flex items-center justify-center overflow-hidden">
           <div
-            className="relative max-h-full max-w-full shadow-2xl border border-white/10 overflow-hidden flex items-center justify-center"
+            className="relative max-h-full max-w-full shadow-2xl border border-zinc-800 overflow-hidden flex items-center justify-center"
             style={{
               aspectRatio,
               backgroundColor: project.settings.bgColor || '#090B10',
@@ -853,8 +1308,8 @@ export function ProgramMonitor({
           >
             {activeVisualLayers.length === 0 ? (
               <div className="text-center px-6 space-y-1.5 select-none">
-                <Film className="w-6 h-6 text-slate-600 mx-auto" />
-                <div className="text-xs text-slate-500">
+                <Film className="w-6 h-6 text-zinc-600 mx-auto" />
+                <div className="text-xs text-zinc-400">
                   {project.clips.length === 0
                     ? 'Add media from the bin to the timeline to preview frames'
                     : 'No active video clip at playhead'}
@@ -874,6 +1329,7 @@ export function ProgramMonitor({
                   useProxies={useProxies}
                   beatGrid={beatGrid}
                   currentTime={currentTime}
+                  meterLevel={meterLevel}
                   zIndex={idx + 1}
                 />
               ))
@@ -894,11 +1350,10 @@ export function ProgramMonitor({
             {showSafeMargins && (
               <div className="absolute inset-0 z-50 pointer-events-none">
                 <div className="absolute inset-[5%] border border-dashed border-white/25" />
-                <div className="absolute inset-[10%] border border-dashed border-rose-400/35" />
+                <div className="absolute inset-[10%] border border-dashed border-blue-400/40" />
               </div>
             )}
 
-            {/* Multi-Song & Dialogue Audio Mixer */}
             {activeAudioEntries.map((entry) => (
               <AudioLayerPlayer
                 key={entry.clip.id}
@@ -916,10 +1371,10 @@ export function ProgramMonitor({
 
         {/* Stereo Audio Level Meter */}
         <div
-          className="w-3.5 h-full max-h-56 bg-[#13161D] border border-white/10 rounded p-0.5 flex gap-0.5 shrink-0"
+          className="w-3.5 h-full max-h-56 bg-zinc-900 border border-zinc-800 rounded p-0.5 flex gap-0.5 shrink-0"
           title="Audio Output Meter (L / R)"
         >
-          <div className="flex-1 bg-[#08090C] rounded-xs flex flex-col justify-end overflow-hidden">
+          <div className="flex-1 bg-zinc-950 rounded-xs flex flex-col justify-end overflow-hidden">
             <div
               className={`w-full transition-all duration-75 ${
                 meterLevel > 85 ? 'bg-red-500' : meterLevel > 65 ? 'bg-amber-400' : 'bg-emerald-400'
@@ -927,7 +1382,7 @@ export function ProgramMonitor({
               style={{ height: `${meterLevel}%` }}
             />
           </div>
-          <div className="flex-1 bg-[#08090C] rounded-xs flex flex-col justify-end overflow-hidden">
+          <div className="flex-1 bg-zinc-950 rounded-xs flex flex-col justify-end overflow-hidden">
             <div
               className={`w-full transition-all duration-75 ${
                 meterLevel > 85 ? 'bg-red-500' : meterLevel > 65 ? 'bg-amber-400' : 'bg-emerald-400'
@@ -939,8 +1394,8 @@ export function ProgramMonitor({
       </div>
 
       {/* Transport Controls */}
-      <div className="px-4 py-2 border-t border-white/[0.08] bg-[#13161D] flex items-center justify-between gap-4">
-        <div className="font-mono tabular-nums text-xs text-rose-400">
+      <div className="px-4 py-2 border-t border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#121317] flex items-center justify-between gap-4">
+        <div className="font-mono tabular-nums text-xs text-blue-600 dark:text-blue-400 font-medium">
           {formatTimecode(currentTime, project.settings.fps)}
         </div>
 
@@ -949,7 +1404,7 @@ export function ProgramMonitor({
             type="button"
             onClick={() => onSeek(0)}
             title="Jump to start"
-            className="p-1.5 text-slate-300 hover:text-white hover:bg-white/5 rounded-md transition-colors"
+            className="p-1.5 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-white/5 rounded-md transition-colors"
           >
             <SkipBack className="w-3.5 h-3.5" />
           </button>
@@ -957,7 +1412,7 @@ export function ProgramMonitor({
             type="button"
             onClick={() => onSeek(Math.max(0, currentTime - frameStep))}
             title="Step back 1 frame"
-            className="p-1.5 text-slate-300 hover:text-white hover:bg-white/5 rounded-md transition-colors"
+            className="p-1.5 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-white/5 rounded-md transition-colors"
           >
             <StepBack className="w-3.5 h-3.5" />
           </button>
@@ -965,7 +1420,7 @@ export function ProgramMonitor({
             type="button"
             onClick={onTogglePlay}
             title={isPlaying ? 'Pause (Space)' : 'Play (Space)'}
-            className="inline-flex items-center justify-center w-8 h-8 bg-rose-600 hover:bg-rose-500 text-white rounded-lg transition-colors"
+            className="inline-flex items-center justify-center w-8 h-8 bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-950 rounded-lg transition-colors"
           >
             {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5" />}
           </button>
@@ -973,13 +1428,13 @@ export function ProgramMonitor({
             type="button"
             onClick={() => onSeek(Math.min(project.settings.durationSec, currentTime + frameStep))}
             title="Step forward 1 frame"
-            className="p-1.5 text-slate-300 hover:text-white hover:bg-white/5 rounded-md transition-colors"
+            className="p-1.5 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-white/5 rounded-md transition-colors"
           >
             <StepForward className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        <div className="font-mono tabular-nums text-xs text-slate-400">
+        <div className="font-mono tabular-nums text-xs text-zinc-500 dark:text-zinc-400">
           {formatTimecode(project.settings.durationSec, project.settings.fps)}
         </div>
       </div>

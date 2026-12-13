@@ -82,6 +82,9 @@ function buildCloudProjectPayload(project: AmvProject, uid: string) {
     if (c.transform) cleanClip.transform = c.transform;
     if (c.keyframes) cleanClip.keyframes = c.keyframes;
     if (c.audio) cleanClip.audio = c.audio;
+    if (c.effects) cleanClip.effects = c.effects;
+    if (c.colorGrade) cleanClip.colorGrade = c.colorGrade;
+    if (c.textOverlay) cleanClip.textOverlay = c.textOverlay;
     return cleanClip;
   });
   const markers = project.markers.slice(0, 300).map((m) => ({

@@ -7,6 +7,7 @@ import {
   Download,
   FolderOpen,
   HardDrive,
+  Lock,
   LogIn,
   LogOut,
   Plus,
@@ -17,12 +18,15 @@ import {
 } from 'lucide-react';
 import { formatBytes } from '../lib/storage';
 import { TEMPLATE_PRESETS } from '../lib/templates';
+import { ThemeToggleButton } from '../lib/theme';
 import type { AmvProject, StorageBreakdown, TemplatePreset } from '../types/amv';
+import { TemplateWireframe } from './TemplateWireframe';
 
 interface ProjectHubProps {
   projects: AmvProject[];
   loading: boolean;
   user: User | null;
+  isPro: boolean;
   syncingCloud: boolean;
   storageStats: StorageBreakdown | null;
   onOpenProject: (project: AmvProject) => void;
@@ -36,6 +40,8 @@ interface ProjectHubProps {
   onSignOut: () => void;
   onSyncAllFromCloud: () => void;
   onOpenStorageMonitor: () => void;
+  onOpenProModal: () => void;
+  onGoHome: () => void;
 }
 
 function formatDuration(sec: number): string {
@@ -56,6 +62,7 @@ export function ProjectHub({
   projects,
   loading,
   user,
+  isPro,
   syncingCloud,
   storageStats,
   onOpenProject,
@@ -69,6 +76,8 @@ export function ProjectHub({
   onSignOut,
   onSyncAllFromCloud,
   onOpenStorageMonitor,
+  onOpenProModal,
+  onGoHome,
 }: ProjectHubProps) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'all' | 'cloud' | 'local'>('all');
@@ -84,11 +93,8 @@ export function ProjectHub({
     return true;
   });
 
-  const getTemplateThumb = (templateId: string): string => {
-    return (
-      TEMPLATE_PRESETS.find((t) => t.id === templateId)?.thumbnailUrl ||
-      TEMPLATE_PRESETS[0].thumbnailUrl
-    );
+  const getTemplateById = (templateId: string): TemplatePreset => {
+    return TEMPLATE_PRESETS.find((t) => t.id === templateId) || TEMPLATE_PRESETS[0];
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -106,7 +112,7 @@ export function ProjectHub({
 
   return (
     <div
-      className="min-h-screen bg-[#0B0D11] text-slate-100 flex flex-col"
+      className="min-h-screen bg-zinc-50 dark:bg-[#0B0C0E] text-zinc-900 dark:text-zinc-100 flex flex-col transition-colors"
       onDragOver={(e) => {
         e.preventDefault();
         setIsDraggingFile(true);
@@ -114,56 +120,54 @@ export function ProjectHub({
       onDragLeave={() => setIsDraggingFile(false)}
       onDrop={handleDrop}
     >
-      {/* Top Bar Contract: Zone 1 (Wordmark) — Zone 2 (4 Nav Links) — Zone 3 (1 Primary CTA) */}
-      <header className="sticky top-0 z-30 bg-[#0B0D11]/95 backdrop-blur border-b border-white/[0.08]">
-        <div className="max-w-[1360px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
-          <a
-            href="#recent-projects"
-            onClick={(e) => {
-              e.preventDefault();
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            className="font-display text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0"
+      {/* Minimalist Top Bar */}
+      <header className="sticky top-0 z-30 bg-zinc-50/95 dark:bg-[#0B0C0E]/95 backdrop-blur border-b border-zinc-200 dark:border-white/[0.08]">
+        <div className="max-w-[1320px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
+          <button
+            type="button"
+            onClick={onGoHome}
+            className="font-display text-lg font-bold tracking-tight text-zinc-950 dark:text-white whitespace-nowrap shrink-0"
           >
             KomaEdit
-          </a>
+          </button>
 
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-400">
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-zinc-600 dark:text-zinc-400">
+            <button
+              type="button"
+              onClick={onGoHome}
+              className="hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
+            >
+              Home
+            </button>
             <button
               type="button"
               onClick={() => scrollToSection('recent-projects')}
-              className="hover:text-white transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
             >
-              Recent Projects
+              Projects
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('templates-library')}
-              className="hover:text-white transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
             >
               Templates
             </button>
             <button
               type="button"
               onClick={onOpenStorageMonitor}
-              className="hover:text-white transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
             >
               Storage
             </button>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="hover:text-white transition-colors whitespace-nowrap shrink-0"
-            >
-              Import File
-            </button>
           </nav>
 
-          <div className="shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <ThemeToggleButton />
             <button
               type="button"
               onClick={() => onOpenWizard()}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-rose-600 hover:bg-rose-500 text-white rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-950 rounded-md transition-colors whitespace-nowrap shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               New Project
@@ -184,36 +188,50 @@ export function ProjectHub({
         }}
       />
 
-      {/* Drag-drop overlay for .koma.json project files */}
       {isDraggingFile && (
-        <div className="fixed inset-0 z-40 bg-black/75 border-2 border-dashed border-rose-500 flex items-center justify-center pointer-events-none">
-          <div className="bg-[#13161D] px-6 py-4 rounded-xl border border-white/10 text-center space-y-1">
-            <Upload className="w-6 h-6 text-rose-400 mx-auto" />
-            <div className="text-sm font-medium text-white">Drop .koma.json project file to import</div>
+        <div className="fixed inset-0 z-40 bg-zinc-900/50 dark:bg-black/75 border-2 border-dashed border-blue-600 flex items-center justify-center pointer-events-none">
+          <div className="bg-white dark:bg-[#121317] px-6 py-4 rounded-lg border border-zinc-200 dark:border-white/10 text-center space-y-1">
+            <Upload className="w-6 h-6 text-blue-600 dark:text-blue-400 mx-auto" />
+            <div className="text-sm font-medium text-zinc-900 dark:text-white">
+              Drop .koma.json project file to import
+            </div>
           </div>
         </div>
       )}
 
-      <main className="flex-1 max-w-[1360px] w-full mx-auto px-6 py-8 space-y-12">
-        {/* Studio Toolbar: Cloud Account, Search, Filter & Storage */}
-        <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-white/[0.08]">
+      <main className="flex-1 max-w-[1320px] w-full mx-auto px-6 py-8 space-y-12">
+        {/* Studio Toolbar */}
+        <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-zinc-200 dark:border-white/[0.08]">
           <div className="space-y-1">
-            <h1 className="text-2xl font-semibold text-white tracking-tight">
-              AMV Studio Workspace
+            <h1 className="text-2xl font-semibold text-zinc-950 dark:text-white tracking-tight">
+              Project Workspace
             </h1>
-            <p className="text-sm text-slate-400">
-              Manage offline browser projects, sync timelines to the cloud, and launch from starter templates.
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              Open recent timelines, sync edits with Google, or start from a sequence template.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onOpenProModal}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                isPro
+                  ? 'bg-blue-600/10 border-blue-600/30 text-blue-700 dark:text-blue-300'
+                  : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-white/[0.1] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+              }`}
+            >
+              <Lock className="w-3.5 h-3.5" />
+              {isPro ? 'KomaEdit Pro' : 'Upgrade to Pro'}
+            </button>
+
             {storageStats && (
               <button
                 type="button"
                 onClick={onOpenStorageMonitor}
-                className="inline-flex items-center gap-2 px-3 py-2 text-xs bg-[#13161D] hover:bg-[#1A1E28] border border-white/[0.08] rounded-lg text-slate-300 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2 px-3 py-2 text-xs bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-white/[0.1] rounded-md text-zinc-700 dark:text-zinc-300 transition-colors whitespace-nowrap shrink-0"
               >
-                <HardDrive className="w-3.5 h-3.5 text-slate-400" />
+                <HardDrive className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
                 <span className="font-mono tabular-nums">
                   {formatBytes(storageStats.usageBytes)} used
                 </span>
@@ -223,16 +241,16 @@ export function ProjectHub({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium bg-[#13161D] hover:bg-[#1A1E28] border border-white/[0.08] rounded-lg text-slate-200 transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-white/[0.1] rounded-md text-zinc-800 dark:text-zinc-200 transition-colors whitespace-nowrap shrink-0"
             >
-              <Upload className="w-3.5 h-3.5 text-slate-400" />
+              <Upload className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
               Import .koma.json
             </button>
 
             {user ? (
-              <div className="flex items-center gap-2 bg-[#13161D] border border-white/[0.08] rounded-lg px-3 py-1.5">
-                <Cloud className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                <span className="text-xs text-slate-200 max-w-[160px] truncate">
+              <div className="flex items-center gap-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.1] rounded-md px-3 py-1.5">
+                <Cloud className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                <span className="text-xs text-zinc-800 dark:text-zinc-200 max-w-[160px] truncate">
                   {user.email || user.displayName}
                 </span>
                 <button
@@ -240,7 +258,7 @@ export function ProjectHub({
                   onClick={onSyncAllFromCloud}
                   disabled={syncingCloud}
                   title="Sync projects with cloud"
-                  className="p-1 text-slate-400 hover:text-white transition-colors"
+                  className="p-1 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white transition-colors"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${syncingCloud ? 'animate-spin' : ''}`} />
                 </button>
@@ -248,7 +266,7 @@ export function ProjectHub({
                   type="button"
                   onClick={onSignOut}
                   title="Sign out"
-                  className="p-1 text-slate-400 hover:text-white transition-colors"
+                  className="p-1 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white transition-colors"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                 </button>
@@ -257,9 +275,9 @@ export function ProjectHub({
               <button
                 type="button"
                 onClick={onSignIn}
-                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium bg-[#13161D] hover:bg-[#1A1E28] border border-white/[0.08] rounded-lg text-slate-200 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-white/[0.1] rounded-md text-zinc-800 dark:text-zinc-200 transition-colors whitespace-nowrap shrink-0"
               >
-                <LogIn className="w-3.5 h-3.5 text-rose-400" />
+                <LogIn className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                 Sign in for Cloud Sync
               </button>
             )}
@@ -270,34 +288,36 @@ export function ProjectHub({
         <section id="recent-projects" className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-baseline gap-3">
-              <h2 className="text-lg font-semibold text-white">Recent Projects</h2>
-              <span className="text-xs text-slate-400 tabular-nums">
+              <h2 className="text-lg font-semibold text-zinc-950 dark:text-white">
+                Recent Projects
+              </h2>
+              <span className="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">
                 {filteredProjects.length} {filteredProjects.length === 1 ? 'project' : 'projects'}
               </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Filter projects..."
-                  className="pl-8 pr-3 py-1.5 text-xs bg-[#13161D] border border-white/[0.08] rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:border-rose-500 w-52"
+                  className="pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.1] rounded-md text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-blue-600 w-52"
                 />
               </div>
 
-              <div className="flex items-center p-1 bg-[#13161D] border border-white/[0.08] rounded-lg">
+              <div className="flex items-center p-0.5 bg-zinc-200/70 dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-md">
                 {(['all', 'cloud', 'local'] as const).map((tab) => (
                   <button
                     key={tab}
                     type="button"
                     onClick={() => setFilter(tab)}
-                    className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                    className={`px-3 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap ${
                       filter === tab
-                        ? 'bg-[#222736] text-white'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-white dark:bg-zinc-800 text-zinc-950 dark:text-white shadow-2xs'
+                        : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
                     }`}
                   >
                     {tab === 'all' ? 'All' : tab === 'cloud' ? 'Cloud Synced' : 'Local Only'}
@@ -312,27 +332,27 @@ export function ProjectHub({
               {[1, 2, 3].map((idx) => (
                 <div
                   key={idx}
-                  className="h-44 bg-[#13161D] border border-white/[0.06] rounded-xl animate-pulse"
+                  className="h-44 bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/[0.06] rounded-lg animate-pulse"
                 />
               ))}
             </div>
           ) : filteredProjects.length === 0 ? (
-            <div className="bg-[#13161D] border border-white/[0.08] rounded-xl p-10 text-center space-y-3">
-              <FolderOpen className="w-8 h-8 text-slate-500 mx-auto" />
-              <div className="text-base font-medium text-white">
+            <div className="bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/[0.08] rounded-lg p-10 text-center space-y-3">
+              <FolderOpen className="w-7 h-7 text-zinc-400 dark:text-zinc-500 mx-auto" />
+              <div className="text-base font-medium text-zinc-900 dark:text-white">
                 {projects.length === 0 ? 'No AMV projects yet' : 'No projects match your filter'}
               </div>
-              <p className="text-sm text-slate-400 max-w-md mx-auto">
-                Start from a prebuilt AMV beat-sync or sakuga template below, or import an existing `.koma.json` project file.
+              <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-md mx-auto">
+                Start from a sequence template below or import an existing `.koma.json` archive.
               </p>
               <div className="pt-2">
                 <button
                   type="button"
                   onClick={() => onOpenWizard()}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-rose-600 hover:bg-rose-500 text-white rounded-lg transition-colors"
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-950 rounded-md transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  Launch New Project Wizard
+                  New Project Wizard
                 </button>
               </div>
             </div>
@@ -340,36 +360,42 @@ export function ProjectHub({
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredProjects.map((project) => {
                 const offlineMediaCount = project.mediaManifest.filter((m) => m.needsRelink).length;
+                const tpl = getTemplateById(project.templateId);
                 return (
                   <div
                     key={project.id}
-                    className="bg-[#13161D] border border-white/[0.08] hover:border-white/20 rounded-xl overflow-hidden flex flex-col transition-colors"
+                    className="bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/20 rounded-lg overflow-hidden flex flex-col transition-colors"
                   >
                     <button
                       type="button"
                       onClick={() => onOpenProject(project)}
-                      className="text-left group relative aspect-[16/7] bg-[#090B10] overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                      className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                     >
-                      <img
-                        src={getTemplateThumb(project.templateId)}
-                        alt={project.name}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover opacity-70 group-hover:opacity-90 transition-opacity"
+                      <TemplateWireframe
+                        width={project.settings.width}
+                        height={project.settings.height}
+                        tracks={project.tracks.length > 0 ? project.tracks : tpl.tracks}
+                        markers={project.markers}
+                        durationSec={project.settings.durationSec}
+                        compact
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#13161D] via-black/40 to-transparent" />
-                      <div className="absolute bottom-2.5 left-4 right-4 flex items-end justify-between gap-2">
-                        <h3 className="text-base font-semibold text-white truncate">
-                          {project.name}
-                        </h3>
-                        <span className="text-[11px] font-mono tabular-nums text-slate-300 shrink-0">
-                          {formatRelativeDate(project.updatedAtMs)}
-                        </span>
-                      </div>
                     </button>
 
-                    <div className="px-4 py-3 flex-1 flex flex-col justify-between gap-3">
+                    <div className="px-4 py-3.5 flex-1 flex flex-col justify-between gap-3">
                       <div className="space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400 font-mono tabular-nums">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onOpenProject(project)}
+                            className="text-sm font-semibold text-zinc-950 dark:text-white hover:underline truncate text-left"
+                          >
+                            {project.name}
+                          </button>
+                          <span className="text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400 shrink-0">
+                            {formatRelativeDate(project.updatedAtMs)}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400 font-mono tabular-nums">
                           <span>
                             {project.settings.width}×{project.settings.height}
                           </span>
@@ -380,22 +406,22 @@ export function ProjectHub({
                           <span aria-hidden="true">·</span>
                           <span>{project.clips.length} clips</span>
                         </div>
-                        <div className="flex items-center gap-2 text-xs text-slate-400">
+                        <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
                           {project.cloudSynced ? (
-                            <span className="inline-flex items-center gap-1 text-slate-300">
-                              <Cloud className="w-3 h-3 text-rose-400" />
+                            <span className="inline-flex items-center gap-1 text-zinc-700 dark:text-zinc-300">
+                              <Cloud className="w-3 h-3 text-blue-600 dark:text-blue-400" />
                               Cloud Synced
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-slate-400">
-                              <HardDrive className="w-3 h-3 text-slate-500" />
+                            <span className="inline-flex items-center gap-1">
+                              <HardDrive className="w-3 h-3 text-zinc-400 dark:text-zinc-500" />
                               Local Browser Storage
                             </span>
                           )}
                           {offlineMediaCount > 0 && (
                             <>
                               <span aria-hidden="true">·</span>
-                              <span className="inline-flex items-center gap-1 text-amber-400">
+                              <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">
                                 <AlertCircle className="w-3 h-3" />
                                 {offlineMediaCount} needs relink
                               </span>
@@ -404,11 +430,11 @@ export function ProjectHub({
                         </div>
                       </div>
 
-                      <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
+                      <div className="pt-2.5 border-t border-zinc-100 dark:border-white/[0.06] flex items-center justify-between gap-2">
                         <button
                           type="button"
                           onClick={() => onOpenProject(project)}
-                          className="px-3 py-1.5 text-xs font-medium bg-white/[0.07] hover:bg-white/[0.12] text-white rounded-md transition-colors whitespace-nowrap"
+                          className="px-3 py-1.5 text-xs font-medium bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-950 rounded transition-colors whitespace-nowrap"
                         >
                           Open Editor
                         </button>
@@ -419,7 +445,7 @@ export function ProjectHub({
                               type="button"
                               onClick={() => onSyncProjectToCloud(project)}
                               title="Enable Cloud Sync"
-                              className="p-1.5 text-slate-400 hover:text-rose-400 rounded-md hover:bg-white/5 transition-colors"
+                              className="p-1.5 text-zinc-500 hover:text-blue-600 dark:text-zinc-400 dark:hover:text-blue-400 rounded hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors"
                             >
                               <Cloud className="w-3.5 h-3.5" />
                             </button>
@@ -428,7 +454,7 @@ export function ProjectHub({
                             type="button"
                             onClick={() => onDuplicateProject(project)}
                             title="Duplicate Project"
-                            className="p-1.5 text-slate-400 hover:text-white rounded-md hover:bg-white/5 transition-colors"
+                            className="p-1.5 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white rounded hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors"
                           >
                             <Copy className="w-3.5 h-3.5" />
                           </button>
@@ -436,7 +462,7 @@ export function ProjectHub({
                             type="button"
                             onClick={() => onExportProject(project)}
                             title="Export .koma.json"
-                            className="p-1.5 text-slate-400 hover:text-white rounded-md hover:bg-white/5 transition-colors"
+                            className="p-1.5 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white rounded hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors"
                           >
                             <Download className="w-3.5 h-3.5" />
                           </button>
@@ -457,7 +483,7 @@ export function ProjectHub({
                               type="button"
                               onClick={() => setConfirmDeleteId(project.id)}
                               title="Delete Project"
-                              className="p-1.5 text-slate-400 hover:text-red-400 rounded-md hover:bg-white/5 transition-colors"
+                              className="p-1.5 text-zinc-500 hover:text-red-600 dark:text-zinc-400 dark:hover:text-red-400 rounded hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -474,49 +500,49 @@ export function ProjectHub({
 
         {/* Project Templates Library */}
         <section id="templates-library" className="space-y-4">
-          <div className="flex items-baseline justify-between">
-            <div>
-              <h2 className="text-lg font-semibold text-white">Project Templates Library</h2>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Prebuilt multi-track AMV layouts with frame rates, aspect ratios, and cue markers configured.
-              </p>
-            </div>
+          <div>
+            <h2 className="text-lg font-semibold text-zinc-950 dark:text-white">
+              Sequence Templates
+            </h2>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
+              Prebuilt multi-track timelines with aspect ratios, frame rates, and cue markers configured.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {TEMPLATE_PRESETS.map((tpl: TemplatePreset) => (
               <div
                 key={tpl.id}
-                className="bg-[#13161D] border border-white/[0.08] rounded-xl overflow-hidden flex flex-col"
+                className="bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/[0.08] rounded-lg overflow-hidden flex flex-col"
               >
-                <div className="relative aspect-video bg-[#090B10] overflow-hidden">
-                  <img
-                    src={tpl.thumbnailUrl}
-                    alt={tpl.name}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover opacity-85"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                  <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-center justify-between text-xs text-slate-200">
-                    <span className="font-medium">{tpl.category}</span>
-                    <span className="font-mono tabular-nums text-[11px] text-slate-300">
-                      {tpl.aspectLabel}
-                    </span>
-                  </div>
-                </div>
+                <TemplateWireframe
+                  width={tpl.settings.width}
+                  height={tpl.settings.height}
+                  tracks={tpl.tracks}
+                  markers={tpl.markers}
+                  durationSec={tpl.settings.durationSec}
+                />
                 <div className="p-4 flex-1 flex flex-col justify-between gap-4">
                   <div className="space-y-1.5">
-                    <h3 className="text-base font-semibold text-white">{tpl.name}</h3>
-                    <p className="text-xs text-slate-400 leading-relaxed">{tpl.description}</p>
+                    <div className="flex items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                      <span>{tpl.category}</span>
+                      <span className="font-mono tabular-nums">{tpl.aspectLabel}</span>
+                    </div>
+                    <h3 className="text-base font-semibold text-zinc-950 dark:text-white">
+                      {tpl.name}
+                    </h3>
+                    <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                      {tpl.description}
+                    </p>
                   </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-white/[0.06]">
-                    <span className="text-xs text-slate-500 tabular-nums">
-                      {tpl.tracks.length} tracks · {tpl.markers.length} cue markers
+                  <div className="flex items-center justify-between pt-2.5 border-t border-zinc-100 dark:border-white/[0.06]">
+                    <span className="text-xs text-zinc-500 tabular-nums">
+                      {tpl.tracks.length} tracks · {tpl.markers.length} markers
                     </span>
                     <button
                       type="button"
                       onClick={() => onOpenWizard(tpl.id)}
-                      className="px-3 py-1.5 text-xs font-medium bg-white/[0.07] hover:bg-rose-600 text-white rounded-md transition-colors whitespace-nowrap"
+                      className="px-3 py-1.5 text-xs font-medium bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-900 dark:hover:bg-zinc-100 text-zinc-900 dark:text-white hover:text-white dark:hover:text-zinc-950 rounded transition-colors whitespace-nowrap"
                     >
                       Use Template
                     </button>
