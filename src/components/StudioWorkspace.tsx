@@ -8,10 +8,13 @@ import {
   HardDrive,
   History,
   Keyboard,
+  Move,
+  Music2,
   Plus,
   Sliders,
   Upload,
 } from 'lucide-react';
+import { BeatAudioPanel } from './BeatAudioPanel';
 import { generateVideoProxy, processImportedFiles } from '../lib/mediaProcessor';
 import { loadShortcuts } from '../lib/shortcuts';
 import { generateId } from '../lib/templates';
@@ -34,6 +37,7 @@ import { ProgramMonitor } from './ProgramMonitor';
 import { ProjectSettingsModal } from './ProjectSettingsModal';
 import { KeyboardShortcutsModal, TimelineCommentsDrawer } from './StudioToolModals';
 import { TimelinePanel } from './TimelinePanel';
+import { TransformPanel } from './TransformPanel';
 import { VersionHistoryDrawer } from './VersionHistoryDrawer';
 
 interface StudioWorkspaceProps {
@@ -85,10 +89,12 @@ export function StudioWorkspace({
   const [showHistoryDrawer, setShowHistoryDrawer] = useState(false);
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
   const [showCommentsDrawer, setShowCommentsDrawer] = useState(false);
+  const [inspectorTab, setInspectorTab] = useState<'transform' | 'beat-audio'>('transform');
 
   const dragMediaIdRef = useRef<string | null>(null);
 
   const offlineCount = project.mediaManifest.filter((m) => m.needsRelink).length;
+  const selectedClips = project.clips.filter((c) => selectedClipIds.has(c.id));
 
   const commitProjectChange = useCallback(
     (updated: AmvProject, recordUndo = true) => {
@@ -657,7 +663,7 @@ export function StudioWorkspace({
           onJumpToMediaUsage={handleJumpToMediaUsage}
         />
 
-        <section className="lg:col-span-7 xl:col-span-8 min-h-0 flex flex-col">
+        <section className="lg:col-span-4 xl:col-span-5 min-h-0 flex flex-col">
           <ProgramMonitor
             project={project}
             currentTime={currentTime}
@@ -672,6 +678,55 @@ export function StudioWorkspace({
             onToggleProxies={() => setUseProxies((v) => !v)}
           />
         </section>
+
+        <aside className="lg:col-span-4 xl:col-span-4 min-h-0 flex flex-col gap-2">
+          <div className="flex items-center p-1 bg-[#13161D] border border-white/[0.08] rounded-xl shrink-0">
+            <button
+              type="button"
+              onClick={() => setInspectorTab('transform')}
+              className={`flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
+                inspectorTab === 'transform'
+                  ? 'bg-rose-600 text-white'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Move className="w-3.5 h-3.5" />
+              Transform &amp; FX
+            </button>
+            <button
+              type="button"
+              onClick={() => setInspectorTab('beat-audio')}
+              className={`flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
+                inspectorTab === 'beat-audio'
+                  ? 'bg-rose-600 text-white'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Music2 className="w-3.5 h-3.5" />
+              Beat &amp; Audio
+            </button>
+          </div>
+
+          <div className="flex-1 min-h-0">
+            {inspectorTab === 'transform' ? (
+              <TransformPanel
+                project={project}
+                currentTime={currentTime}
+                selectedClips={selectedClips}
+                onSeek={(t) => setCurrentTime(t)}
+                onUpdateProject={commitProjectChange}
+              />
+            ) : (
+              <BeatAudioPanel
+                project={project}
+                currentTime={currentTime}
+                selectedClips={selectedClips}
+                onSeek={(t) => setCurrentTime(t)}
+                onUpdateProject={commitProjectChange}
+              />
+            )}
+          </div>
+        </aside>
       </div>
 
       {/* Bottom: Pro NLE Multi-Track Timeline */}

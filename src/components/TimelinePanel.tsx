@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   ChevronDown,
@@ -27,6 +27,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
+import { buildBeatGridTimes } from '../lib/audioBeatEngine';
 import { generateId } from '../lib/templates';
 import type { AmvProject, Clip, EditToolMode, MediaManifestItem, Track } from '../types/amv';
 
@@ -130,6 +131,25 @@ export function TimelinePanel({
     }
   }, [currentTime, isPlaying, followPlayhead, pixelsPerSec]);
 
+  const beatGrid = useMemo(() => {
+    if (!project.beatGridVisible && !project.snapToBeats) return [];
+    return buildBeatGridTimes(
+      project.settings.durationSec,
+      project.bpm || 128,
+      project.beatOffsetSec || 0,
+      project.beatsPerBar || 4,
+      project.markers,
+    );
+  }, [
+    project.beatGridVisible,
+    project.snapToBeats,
+    project.settings.durationSec,
+    project.bpm,
+    project.beatOffsetSec,
+    project.beatsPerBar,
+    project.markers,
+  ]);
+
   const snapTime = (rawTime: number, excludeIds: Set<string>): number => {
     const thresholdSec = 9 / pixelsPerSec;
     let best = rawTime;
@@ -140,6 +160,11 @@ export function TimelinePanel({
     if (snapGrid) {
       const step = pixelsPerSec >= 80 ? 1 / (project.settings.fps || 60) : pixelsPerSec >= 35 ? 0.5 : 1;
       candidates.push(Math.round(rawTime / step) * step);
+    }
+    if (project.snapToBeats) {
+      for (const b of beatGrid) {
+        candidates.push(b.time);
+      }
     }
     if (snapEdges) {
       for (const c of project.clips) {
@@ -160,7 +185,7 @@ export function TimelinePanel({
       }
     }
 
-    if (best !== rawTime && (snapEdges || snapPlayhead)) {
+    if (best !== rawTime && (snapEdges || snapPlayhead || project.snapToBeats)) {
       setSnapGuideTime(best);
     } else {
       setSnapGuideTime(null);
@@ -339,7 +364,7 @@ export function TimelinePanel({
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [pixelsPerSec, project, selectedClipIds, toolMode, snapGrid, snapEdges, snapPlayhead, currentTime, onSeek, onUpdateProject]);
+  }, [pixelsPerSec, project, selectedClipIds, toolMode, snapGrid, snapEdges, snapPlayhead, beatGrid, currentTime, onSeek, onUpdateProject]);
 
   const handleRazorClickOnClip = (clip: Clip, e: React.MouseEvent<HTMLDivElement>) => {
     const track = project.tracks.find((t) => t.id === clip.trackId);
@@ -582,6 +607,25 @@ export function TimelinePanel({
               className={`px-1.5 py-0.5 rounded ${snapEdges ? 'bg-white/15 text-white' : 'text-slate-500'}`}
             >
               Edges
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onUpdateProject(
+                  {
+                    ...project,
+                    snapToBeats: !project.snapToBeats,
+                    beatGridVisible: !project.snapToBeats ? true : project.beatGridVisible,
+                  },
+                  false,
+                )
+              }
+              title="Snap cuts and drags to BPM beat grid"
+              className={`px-1.5 py-0.5 rounded ${
+                project.snapToBeats ? 'bg-rose-600 text-white' : 'text-slate-500'
+              }`}
+            >
+              Beats
             </button>
             <button
               type="button"
@@ -967,6 +1011,23 @@ export function TimelinePanel({
                 </div>
               ))}
 
+              {project.beatGridVisible &&
+                beatGrid.map((pt) => (
+                  <div
+                    key={`bar-${pt.beatIndex}`}
+                    style={{ left: `${pt.time * pixelsPerSec}px` }}
+                    className={`absolute top-0 bottom-0 border-l pointer-events-none ${
+                      pt.isDownbeat ? 'border-rose-400/50' : 'border-white/[0.06]'
+                    }`}
+                  >
+                    {pt.isDownbeat && pixelsPerSec >= 18 && (
+                      <span className="text-[9px] font-mono tabular-nums text-rose-300/80 pl-0.5">
+                        B{pt.barNumber}
+                      </span>
+                    )}
+                  </div>
+                ))}
+
               {/* Markers */}
               {project.markers.map((m) => (
                 <button
@@ -985,13 +1046,31 @@ export function TimelinePanel({
                       m.kind === 'comment'
                         ? 'bg-sky-400'
                         : m.kind === 'cut'
-                          ? 'bg-amber-400'
-                          : 'bg-rose-500'
+                          ? 'bg-orange-400'
+                          : m.kind === 'section'
+                            ? 'bg-emerald-400'
+                            : m.kind === 'tempo'
+                              ? 'bg-purple-400'
+                              : m.kind === 'lyric'
+                                ? 'bg-amber-400'
+                                : 'bg-rose-500'
                     }`}
                   />
                 </button>
               ))}
             </div>
+
+            {/* Vertical Beat Grid Lines across Lanes */}
+            {project.beatGridVisible &&
+              beatGrid.map((pt) => (
+                <div
+                  key={`bg-${pt.beatIndex}`}
+                  style={{ left: `${pt.time * pixelsPerSec}px` }}
+                  className={`absolute top-7 bottom-0 w-px pointer-events-none z-0 ${
+                    pt.isDownbeat ? 'bg-rose-500/20' : 'bg-white/[0.04]'
+                  }`}
+                />
+              ))}
 
             {/* Track Lanes */}
             <div className="divide-y divide-white/[0.06]">
@@ -1109,9 +1188,21 @@ export function TimelinePanel({
                             <span className="text-[11px] font-medium text-white truncate">
                               {clip.isNestedSequence ? `[Nested] ${clip.name}` : clip.name}
                             </span>
-                            {clip.groupId && (
-                              <span className="text-[9px] font-mono text-white/75 shrink-0">GRP</span>
-                            )}
+                            <span className="text-[9px] font-mono text-white/75 shrink-0">
+                              {[
+                                clip.groupId ? 'GRP' : '',
+                                clip.transform?.reversed ? 'REV' : '',
+                                clip.transform?.speed && clip.transform.speed !== 1
+                                  ? `${clip.transform.speed.toFixed(1)}×`
+                                  : '',
+                                clip.transform?.isAdjustmentLayer ? 'ADJ' : '',
+                                clip.transform?.chromaKeyEnabled || clip.transform?.lumaKeyEnabled
+                                  ? 'KEY'
+                                  : '',
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </span>
                           </div>
 
                           {track.type === 'audio' && media?.waveformPeaks && rowH >= 44 && (
@@ -1125,6 +1216,29 @@ export function TimelinePanel({
                               ))}
                             </div>
                           )}
+
+                          {/* Audio Fade In / Fade Out Envelope Overlay */}
+                          {track.type === 'audio' &&
+                            ((clip.audio?.fadeInSec || 0) > 0 || (clip.audio?.fadeOutSec || 0) > 0) && (
+                              <svg
+                                viewBox="0 0 100 100"
+                                preserveAspectRatio="none"
+                                className="absolute inset-0 w-full h-full pointer-events-none"
+                              >
+                                {(clip.audio?.fadeInSec || 0) > 0 && (
+                                  <polygon
+                                    points={`0,0 ${Math.min(48, ((clip.audio?.fadeInSec || 0) / Math.max(0.1, clip.duration)) * 100)},0 0,100`}
+                                    fill="rgba(0,0,0,0.45)"
+                                  />
+                                )}
+                                {(clip.audio?.fadeOutSec || 0) > 0 && (
+                                  <polygon
+                                    points={`100,0 ${Math.max(52, 100 - ((clip.audio?.fadeOutSec || 0) / Math.max(0.1, clip.duration)) * 100)},0 100,100`}
+                                    fill="rgba(0,0,0,0.45)"
+                                  />
+                                )}
+                              </svg>
+                            )}
 
                           {/* Right Trim Handle */}
                           {!track.locked && toolMode !== 'razor' && (

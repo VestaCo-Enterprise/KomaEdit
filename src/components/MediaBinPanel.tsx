@@ -272,7 +272,7 @@ export function MediaBinPanel({
   };
 
   return (
-    <aside className="lg:col-span-5 xl:col-span-4 bg-[#13161D] border border-white/[0.08] rounded-xl flex flex-col min-h-0 overflow-hidden">
+    <aside className="lg:col-span-4 xl:col-span-3 bg-[#13161D] border border-white/[0.08] rounded-xl flex flex-col min-h-0 overflow-hidden">
       {/* Top Header */}
       <div className="px-3.5 py-2.5 border-b border-white/[0.08] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">

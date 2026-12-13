@@ -47,6 +47,7 @@ function sanitizeManifestForCloud(items: MediaManifestItem[]): Record<string, un
     trashed: Boolean(m.trashed),
     fingerprint: m.fingerprint ? String(m.fingerprint).slice(0, 80) : '',
     codecInfo: m.codecInfo ? String(m.codecInfo).slice(0, 60) : '',
+    detectedBpm: m.detectedBpm ? Number(m.detectedBpm) : 0,
   }));
 }
 
@@ -61,28 +62,39 @@ function buildCloudProjectPayload(project: AmvProject, uid: string) {
     solo: Boolean(t.solo),
     visible: t.visible !== false,
     locked: Boolean(t.locked),
-    heightPx: Number(t.heightPx) || 52,
+    heightPx: Number(t.heightPx) || 50,
     color: String(t.color || '#E11D48').slice(0, 24),
+    isDuckingSource: Boolean(t.isDuckingSource),
   }));
-  const clips = project.clips.slice(0, 300).map((c) => ({
-    id: sanitizeId(c.id),
-    trackId: sanitizeId(c.trackId),
-    mediaId: sanitizeId(c.mediaId),
-    name: String(c.name).slice(0, 120),
-    startTime: Number(c.startTime) || 0,
-    duration: Number(c.duration) || 0,
-    inPoint: Number(c.inPoint) || 0,
-    color: String(c.color || '#E11D48').slice(0, 24),
-    groupId: c.groupId ? sanitizeId(c.groupId) : '',
-    isNestedSequence: Boolean(c.isNestedSequence),
-  }));
+  const clips = project.clips.slice(0, 300).map((c) => {
+    const cleanClip: Record<string, unknown> = {
+      id: sanitizeId(c.id),
+      trackId: sanitizeId(c.trackId),
+      mediaId: sanitizeId(c.mediaId),
+      name: String(c.name).slice(0, 120),
+      startTime: Number(c.startTime) || 0,
+      duration: Number(c.duration) || 0,
+      inPoint: Number(c.inPoint) || 0,
+      color: String(c.color || '#E11D48').slice(0, 24),
+      groupId: c.groupId ? sanitizeId(c.groupId) : '',
+      isNestedSequence: Boolean(c.isNestedSequence),
+    };
+    if (c.transform) cleanClip.transform = c.transform;
+    if (c.keyframes) cleanClip.keyframes = c.keyframes;
+    if (c.audio) cleanClip.audio = c.audio;
+    return cleanClip;
+  });
   const markers = project.markers.slice(0, 300).map((m) => ({
     id: sanitizeId(m.id),
     time: Number(m.time) || 0,
+    endTime: m.endTime !== undefined ? Number(m.endTime) : 0,
     label: String(m.label || 'Marker').slice(0, 80),
     kind: m.kind || 'beat',
     commentText: m.commentText ? String(m.commentText).slice(0, 280) : '',
     resolved: Boolean(m.resolved),
+    bpm: m.bpm ? Number(m.bpm) : 0,
+    beatsPerBar: m.beatsPerBar ? Number(m.beatsPerBar) : 4,
+    karaoke: Boolean(m.karaoke),
   }));
   const mediaManifest = sanitizeManifestForCloud(project.mediaManifest);
 
@@ -226,6 +238,7 @@ export async function pullCloudProjects(uid: string): Promise<AmvProject[]> {
             trashed: Boolean(item.trashed),
             fingerprint: item.fingerprint ? String(item.fingerprint) : undefined,
             codecInfo: item.codecInfo ? String(item.codecInfo) : undefined,
+            detectedBpm: Number(item.detectedBpm) || undefined,
           };
         }),
       );
