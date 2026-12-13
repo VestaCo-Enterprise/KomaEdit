@@ -1,0 +1,6 @@
+{
+  "name": "KomaEdit",
+  "description": "Browser-based AMV video editor with cloud sync, version history, offline storage, proxy generation, and media management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,190 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProjectSettings(settings) {
+      return settings is map
+        && settings.keys().hasAll(['width', 'height', 'fps', 'durationSec', 'bgColor', 'audioSampleRate', 'autosaveIntervalSec'])
+        && settings.keys().hasOnly(['width', 'height', 'fps', 'durationSec', 'bgColor', 'audioSampleRate', 'autosaveIntervalSec'])
+        && settings.width is number && settings.width >= 128 && settings.width <= 7680
+        && settings.height is number && settings.height >= 128 && settings.height <= 4320
+        && settings.fps is number && settings.fps >= 1 && settings.fps <= 240
+        && settings.durationSec is number && settings.durationSec >= 1 && settings.durationSec <= 7200
+        && settings.bgColor is string && settings.bgColor.size() >= 4 && settings.bgColor.size() <= 32
+        && settings.audioSampleRate is number && settings.audioSampleRate >= 8000 && settings.audioSampleRate <= 192000
+        && settings.autosaveIntervalSec is number && settings.autosaveIntervalSec >= 1 && settings.autosaveIntervalSec <= 300;
+    }
+
+    function isValidAmvProject(data, projectId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'templateId', 'settings',
+          'tracks', 'clips', 'markers', 'mediaManifest',
+          'clipCount', 'mediaCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'templateId', 'settings',
+          'tracks', 'clips', 'markers', 'mediaManifest',
+          'clipCount', 'mediaCount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == projectId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && data.templateId is string && data.templateId.size() >= 1 && data.templateId.size() <= 64
+        && isValidProjectSettings(data.settings)
+        && data.tracks is list && data.tracks.size() <= 24
+        && (data.tracks.size() == 0 || data.tracks[0] is map)
+        && data.clips is list && data.clips.size() <= 300
+        && (data.clips.size() == 0 || data.clips[0] is map)
+        && data.markers is list && data.markers.size() <= 300
+        && (data.markers.size() == 0 || data.markers[0] is map)
+        && data.mediaManifest is list && data.mediaManifest.size() <= 150
+        && (data.mediaManifest.size() == 0 || data.mediaManifest[0] is map)
+        && data.clipCount is number && data.clipCount >= 0 && data.clipCount <= 300
+        && data.mediaCount is number && data.mediaCount >= 0 && data.mediaCount <= 150
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProjectVersion(data, projectId, versionId) {
+      return data.keys().hasAll([
+          'id', 'projectId', 'ownerId', 'label', 'trigger',
+          'clipCount', 'mediaCount', 'durationSec', 'snapshot', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'projectId', 'ownerId', 'label', 'trigger',
+          'clipCount', 'mediaCount', 'durationSec', 'snapshot', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.id == versionId
+        && isValidId(data.projectId)
+        && data.projectId == projectId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 140
+        && data.trigger in ['manual', 'autosave', 'rollback', 'template']
+        && data.clipCount is number && data.clipCount >= 0 && data.clipCount <= 300
+        && data.mediaCount is number && data.mediaCount >= 0 && data.mediaCount <= 150
+        && data.durationSec is number && data.durationSec >= 1 && data.durationSec <= 7200
+        && data.snapshot is map
+        && data.snapshot.keys().hasAll(['settings', 'tracks', 'clips', 'markers', 'mediaManifest'])
+        && data.snapshot.keys().hasOnly(['settings', 'tracks', 'clips', 'markers', 'mediaManifest'])
+        && isValidProjectSettings(data.snapshot.settings)
+        && data.snapshot.tracks is list && data.snapshot.tracks.size() <= 24
+        && (data.snapshot.tracks.size() == 0 || data.snapshot.tracks[0] is map)
+        && data.snapshot.clips is list && data.snapshot.clips.size() <= 300
+        && (data.snapshot.clips.size() == 0 || data.snapshot.clips[0] is map)
+        && data.snapshot.markers is list && data.snapshot.markers.size() <= 300
+        && (data.snapshot.markers.size() == 0 || data.snapshot.markers[0] is map)
+        && data.snapshot.mediaManifest is list && data.snapshot.mediaManifest.size() <= 150
+        && (data.snapshot.mediaManifest.size() == 0 || data.snapshot.mediaManifest[0] is map)
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(projectId)
+        && isSignedIn()
+        && isValidAmvProject(incoming(), projectId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(projectId)
+        && isOwner(existing().ownerId)
+        && isValidAmvProject(incoming(), projectId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'settings', 'tracks', 'clips', 'markers',
+          'mediaManifest', 'clipCount', 'mediaCount', 'updatedAt'
+        ]);
+      allow delete: if isValidId(projectId) && isOwner(existing().ownerId);
+
+      match /versions/{versionId} {
+        allow get: if isValidId(projectId)
+          && isValidId(versionId)
+          && isSignedIn()
+          && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+        allow list: if isValidId(projectId)
+          && isSignedIn()
+          && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+        allow create: if isValidId(projectId)
+          && isValidId(versionId)
+          && isSignedIn()
+          && isValidProjectVersion(incoming(), projectId, versionId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/projects/$(projectId))
+          && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isValidId(projectId)
+          && isValidId(versionId)
+          && isSignedIn()
+          && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+      }
+    }
+  }
+}

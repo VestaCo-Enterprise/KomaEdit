@@ -1,0 +1,440 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { NewProjectWizardModal } from './components/NewProjectWizardModal';
+import { ProjectHub } from './components/ProjectHub';
+import { StorageMonitorModal } from './components/StorageMonitorModal';
+import { StudioWorkspace } from './components/StudioWorkspace';
+import {
+  deleteCloudProject,
+  pullCloudProjects,
+  pullCloudVersions,
+  pushProjectToCloud,
+  pushVersionToCloud,
+  syncUserProfile,
+} from './lib/cloudSync';
+import { auth, signInWithGoogle, signOutUser, testConnection } from './lib/firebase';
+import {
+  computeStorageBreakdown,
+  deleteLocalProject,
+  exportProjectFile,
+  listLocalProjects,
+  listLocalVersions,
+  parseImportedProjectFile,
+  saveLocalProject,
+  saveLocalVersion,
+} from './lib/storage';
+import { generateId } from './lib/templates';
+import type { AmvProject, ProjectVersion, StorageBreakdown } from './types/amv';
+
+function StudioApp() {
+  const [authReady, setAuthReady] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [projects, setProjects] = useState<AmvProject[]>([]);
+  const [loadingProjects, setLoadingProjects] = useState(true);
+  const [syncingCloud, setSyncingCloud] = useState(false);
+  const [storageStats, setStorageStats] = useState<StorageBreakdown | null>(null);
+
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  const [activeVersions, setActiveVersions] = useState<ProjectVersion[]>([]);
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'dirty'>('saved');
+
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [wizardTemplateId, setWizardTemplateId] = useState<string | undefined>(undefined);
+  const [storageModalOpen, setStorageModalOpen] = useState(false);
+  const [bannerMessage, setBannerMessage] = useState<string | null>(null);
+
+  const autosaveTimerRef = useRef<number | null>(null);
+  const editCounterRef = useRef<number>(0);
+
+  const refreshStorageStats = useCallback(async () => {
+    const stats = await computeStorageBreakdown();
+    setStorageStats(stats);
+  }, []);
+
+  const loadLocalAndMergeCloud = useCallback(
+    async (currentUser: User | null) => {
+      setLoadingProjects(true);
+      try {
+        const local = await listLocalProjects();
+        let merged = [...local];
+
+        if (currentUser) {
+          setSyncingCloud(true);
+          try {
+            const cloud = await pullCloudProjects(currentUser.uid);
+            const map = new Map<string, AmvProject>();
+            for (const p of local) {
+              map.set(p.id, p);
+            }
+            for (const cp of cloud) {
+              const existing = map.get(cp.id);
+              if (!existing || cp.updatedAtMs > existing.updatedAtMs) {
+                const combined: AmvProject = existing
+                  ? {
+                      ...cp,
+                      mediaManifest: cp.mediaManifest.map((cm) => {
+                        const prev = existing.mediaManifest.find((em) => em.id === cm.id);
+                        return prev?.thumbnailDataUrl
+                          ? { ...cm, thumbnailDataUrl: prev.thumbnailDataUrl }
+                          : cm;
+                      }),
+                    }
+                  : cp;
+                map.set(cp.id, combined);
+                await saveLocalProject(combined);
+              }
+            }
+            merged = Array.from(map.values()).sort((a, b) => b.updatedAtMs - a.updatedAtMs);
+          } finally {
+            setSyncingCloud(false);
+          }
+        }
+
+        setProjects(merged);
+        await refreshStorageStats();
+      } finally {
+        setLoadingProjects(false);
+      }
+    },
+    [refreshStorageStats],
+  );
+
+  // Startup connection test & Auth listener
+  useEffect(() => {
+    testConnection();
+    const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
+      setUser(nextUser);
+      setAuthReady(true);
+      if (nextUser) {
+        await syncUserProfile(nextUser);
+      }
+      await loadLocalAndMergeCloud(nextUser);
+    });
+    return unsubscribe;
+  }, [loadLocalAndMergeCloud]);
+
+  const activeProject = projects.find((p) => p.id === activeProjectId) || null;
+
+  const createCheckpoint = useCallback(
+    async (
+      label: string,
+      trigger: ProjectVersion['trigger'],
+      targetProject?: AmvProject,
+    ) => {
+      const proj = targetProject || activeProject;
+      if (!proj) return;
+
+      const version: ProjectVersion = {
+        id: generateId('ver'),
+        projectId: proj.id,
+        label,
+        trigger,
+        clipCount: proj.clips.length,
+        mediaCount: proj.mediaManifest.length,
+        durationSec: proj.settings.durationSec,
+        snapshot: {
+          settings: { ...proj.settings },
+          tracks: proj.tracks.map((t) => ({ ...t })),
+          clips: proj.clips.map((c) => ({ ...c })),
+          markers: proj.markers.map((m) => ({ ...m })),
+          mediaManifest: proj.mediaManifest.map((m) => ({ ...m })),
+        },
+        createdAtMs: Date.now(),
+        syncedToCloud: false,
+      };
+
+      await saveLocalVersion(version);
+      if (proj.cloudSynced && user) {
+        await pushProjectToCloud(proj, user.uid);
+        await pushVersionToCloud(version, proj.id, user.uid);
+        version.syncedToCloud = true;
+        await saveLocalVersion(version);
+      }
+
+      if (proj.id === activeProjectId) {
+        setActiveVersions((prev) => [version, ...prev]);
+      }
+      await refreshStorageStats();
+    },
+    [activeProject, activeProjectId, refreshStorageStats, user],
+  );
+
+  const handleOpenProject = async (project: AmvProject) => {
+    setActiveProjectId(project.id);
+    setSaveStatus('saved');
+    editCounterRef.current = 0;
+
+    const localVers = await listLocalVersions(project.id);
+    let combined = localVers;
+
+    if (project.cloudSynced && user) {
+      try {
+        const cloudVers = await pullCloudVersions(project.id);
+        const map = new Map<string, ProjectVersion>();
+        for (const v of localVers) map.set(v.id, v);
+        for (const cv of cloudVers) {
+          if (!map.has(cv.id)) {
+            map.set(cv.id, cv);
+            await saveLocalVersion(cv);
+          }
+        }
+        combined = Array.from(map.values()).sort((a, b) => b.createdAtMs - a.createdAtMs);
+      } catch {
+        // Keep local versions if offline
+      }
+    }
+    setActiveVersions(combined);
+  };
+
+  const handleCreateProject = async (project: AmvProject) => {
+    await saveLocalProject(project);
+    if (project.cloudSynced && user) {
+      await pushProjectToCloud(project, user.uid);
+    }
+    setProjects((prev) => [project, ...prev]);
+    setWizardOpen(false);
+    await handleOpenProject(project);
+    await createCheckpoint('Initial Template Setup', 'template', project);
+  };
+
+  const handleUpdateProject = useCallback(
+    (updated: AmvProject) => {
+      setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+      setSaveStatus('dirty');
+      editCounterRef.current += 1;
+
+      if (autosaveTimerRef.current) {
+        window.clearTimeout(autosaveTimerRef.current);
+      }
+
+      const delayMs = Math.max(1000, (updated.settings.autosaveIntervalSec || 3) * 1000);
+      autosaveTimerRef.current = window.setTimeout(async () => {
+        setSaveStatus('saving');
+        const savedProj: AmvProject = {
+          ...updated,
+          lastSavedAtMs: Date.now(),
+        };
+        await saveLocalProject(savedProj);
+        if (savedProj.cloudSynced && user) {
+          await pushProjectToCloud(savedProj, user.uid);
+        }
+
+        if (editCounterRef.current >= 5) {
+          editCounterRef.current = 0;
+          await createCheckpoint('Autosave Milestone', 'autosave', savedProj);
+        }
+
+        setProjects((prev) => prev.map((p) => (p.id === savedProj.id ? savedProj : p)));
+        setSaveStatus('saved');
+        await refreshStorageStats();
+      }, delayMs);
+    },
+    [createCheckpoint, refreshStorageStats, user],
+  );
+
+  const handleRestoreVersion = async (version: ProjectVersion) => {
+    if (!activeProject) return;
+    await createCheckpoint(`Pre-Rollback Safety Snapshot`, 'rollback', activeProject);
+
+    const restored: AmvProject = {
+      ...activeProject,
+      settings: { ...version.snapshot.settings },
+      tracks: version.snapshot.tracks.map((t) => ({ ...t })),
+      clips: version.snapshot.clips.map((c) => ({ ...c })),
+      markers: version.snapshot.markers.map((m) => ({ ...m })),
+      mediaManifest: version.snapshot.mediaManifest.map((m) => ({ ...m })),
+      updatedAtMs: Date.now(),
+      lastSavedAtMs: Date.now(),
+    };
+
+    await saveLocalProject(restored);
+    if (restored.cloudSynced && user) {
+      await pushProjectToCloud(restored, user.uid);
+    }
+    setProjects((prev) => prev.map((p) => (p.id === restored.id ? restored : p)));
+    setSaveStatus('saved');
+    setBannerMessage(`Rolled back to "${version.label}".`);
+  };
+
+  const handleDuplicateProject = async (project: AmvProject) => {
+    const now = Date.now();
+    const cloned: AmvProject = {
+      ...project,
+      id: generateId('proj'),
+      name: `${project.name} (Copy)`,
+      ownerId: user && project.cloudSynced ? user.uid : null,
+      createdAtMs: now,
+      updatedAtMs: now,
+      lastSavedAtMs: now,
+    };
+    await saveLocalProject(cloned);
+    if (cloned.cloudSynced && user) {
+      await pushProjectToCloud(cloned, user.uid);
+    }
+    setProjects((prev) => [cloned, ...prev]);
+    await createCheckpoint('Duplicated Project', 'manual', cloned);
+    await refreshStorageStats();
+    setBannerMessage(`Duplicated "${project.name}".`);
+  };
+
+  const handleDeleteProject = async (project: AmvProject) => {
+    await deleteLocalProject(project.id);
+    if (project.cloudSynced && user) {
+      await deleteCloudProject(project.id);
+    }
+    setProjects((prev) => prev.filter((p) => p.id !== project.id));
+    if (activeProjectId === project.id) {
+      setActiveProjectId(null);
+    }
+    await refreshStorageStats();
+  };
+
+  const handleExportProject = async (project: AmvProject) => {
+    await exportProjectFile(project);
+    setBannerMessage(`Exported "${project.name}" as editable .koma.json file.`);
+  };
+
+  const handleImportProjectFile = async (file: File) => {
+    try {
+      const { project, versions } = await parseImportedProjectFile(file, user?.uid || null);
+      await saveLocalProject(project);
+      for (const v of versions) {
+        await saveLocalVersion(v);
+      }
+      setProjects((prev) => [project, ...prev]);
+      await refreshStorageStats();
+      await handleOpenProject(project);
+      setBannerMessage(`Imported "${project.name}".`);
+    } catch (err) {
+      setBannerMessage(err instanceof Error ? err.message : 'Failed to import project file.');
+    }
+  };
+
+  const handleSyncProjectToCloud = async (project: AmvProject) => {
+    if (!user) return;
+    const updated: AmvProject = {
+      ...project,
+      ownerId: user.uid,
+      cloudSynced: true,
+      updatedAtMs: Date.now(),
+    };
+    await saveLocalProject(updated);
+    await pushProjectToCloud(updated, user.uid);
+    const localVers = await listLocalVersions(updated.id);
+    for (const v of localVers.slice(0, 10)) {
+      if (!v.syncedToCloud) {
+        await pushVersionToCloud(v, updated.id, user.uid);
+        await saveLocalVersion({ ...v, syncedToCloud: true });
+      }
+    }
+    setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    setBannerMessage(`Synced "${updated.name}" to your cloud account.`);
+  };
+
+  const handleSignIn = async () => {
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      setBannerMessage(err instanceof Error ? err.message : 'Google sign-in cancelled.');
+    }
+  };
+
+  const handleSignOut = async () => {
+    await signOutUser();
+    setBannerMessage('Signed out. Projects remain available in local offline storage.');
+  };
+
+  if (!authReady) {
+    return (
+      <div className="min-h-screen bg-[#0B0D11] flex items-center justify-center text-xs text-slate-400">
+        Initializing Studio Workspace...
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {bannerMessage && (
+        <div className="fixed bottom-4 right-4 z-50 max-w-sm bg-[#1A1E28] border border-white/15 text-xs text-slate-100 px-4 py-3 rounded-xl shadow-xl flex items-center justify-between gap-4">
+          <span>{bannerMessage}</span>
+          <button
+            type="button"
+            onClick={() => setBannerMessage(null)}
+            className="text-slate-400 hover:text-white shrink-0"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {activeProject ? (
+        <StudioWorkspace
+          project={activeProject}
+          versions={activeVersions}
+          user={user}
+          saveStatus={saveStatus}
+          onUpdateProject={handleUpdateProject}
+          onCreateCheckpoint={createCheckpoint}
+          onRestoreVersion={handleRestoreVersion}
+          onExportProject={handleExportProject}
+          onOpenStorageMonitor={() => setStorageModalOpen(true)}
+          onBackToHub={() => {
+            setActiveProjectId(null);
+            loadLocalAndMergeCloud(user);
+          }}
+        />
+      ) : (
+        <ProjectHub
+          projects={projects}
+          loading={loadingProjects}
+          user={user}
+          syncingCloud={syncingCloud}
+          storageStats={storageStats}
+          onOpenProject={handleOpenProject}
+          onOpenWizard={(templateId) => {
+            setWizardTemplateId(templateId);
+            setWizardOpen(true);
+          }}
+          onDuplicateProject={handleDuplicateProject}
+          onDeleteProject={handleDeleteProject}
+          onExportProject={handleExportProject}
+          onImportProjectFile={handleImportProjectFile}
+          onSyncProjectToCloud={handleSyncProjectToCloud}
+          onSignIn={handleSignIn}
+          onSignOut={handleSignOut}
+          onSyncAllFromCloud={() => loadLocalAndMergeCloud(user)}
+          onOpenStorageMonitor={() => setStorageModalOpen(true)}
+        />
+      )}
+
+      <NewProjectWizardModal
+        key={wizardTemplateId || 'default'}
+        isOpen={wizardOpen}
+        initialTemplateId={wizardTemplateId}
+        isSignedIn={Boolean(user)}
+        userId={user?.uid || null}
+        onClose={() => setWizardOpen(false)}
+        onCreate={handleCreateProject}
+      />
+
+      <StorageMonitorModal
+        isOpen={storageModalOpen}
+        onClose={() => setStorageModalOpen(false)}
+        onStorageChanged={async () => {
+          await refreshStorageStats();
+          const refreshed = await listLocalProjects();
+          setProjects(refreshed);
+        }}
+      />
+    </>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <StudioApp />
+    </ErrorBoundary>
+  );
+}

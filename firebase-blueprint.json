@@ -1,0 +1,191 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated studio user profile and cloud preferences",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "AmvProject": {
+      "title": "AmvProject",
+      "description": "Cloud-synced AMV editing project with timeline state, settings, and media manifest",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "templateId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "settings": {
+          "type": "object",
+          "description": "Project canvas resolution, FPS, duration, audio sample rate, and autosave settings"
+        },
+        "tracks": {
+          "type": "array",
+          "description": "Ordered timeline tracks (video and audio)"
+        },
+        "clips": {
+          "type": "array",
+          "description": "Placed timeline clip segments"
+        },
+        "markers": {
+          "type": "array",
+          "description": "Beat and section markers on the timeline"
+        },
+        "mediaManifest": {
+          "type": "array",
+          "description": "Metadata manifest of project media assets (URLs, filenames, sizes, formats)"
+        },
+        "clipCount": {
+          "type": "number"
+        },
+        "mediaCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "templateId",
+        "settings",
+        "tracks",
+        "clips",
+        "markers",
+        "mediaManifest",
+        "clipCount",
+        "mediaCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProjectVersion": {
+      "title": "ProjectVersion",
+      "description": "Immutable point-in-time snapshot of an AMV project for version history rollback",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "trigger": {
+          "type": "string",
+          "enum": ["manual", "autosave", "rollback", "template"]
+        },
+        "clipCount": {
+          "type": "number"
+        },
+        "mediaCount": {
+          "type": "number"
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "snapshot": {
+          "type": "object",
+          "description": "Frozen project settings, tracks, clips, markers, and mediaManifest"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "projectId",
+        "ownerId",
+        "label",
+        "trigger",
+        "clipCount",
+        "mediaCount",
+        "durationSec",
+        "snapshot",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user studio profile isolated by userId"
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/AmvProject" },
+      "description": "Cloud-synced AMV editing projects owned by authenticated users"
+    },
+    "/projects/{projectId}/versions/{versionId}": {
+      "schema": { "$ref": "#/entities/ProjectVersion" },
+      "description": "Point-in-time version snapshots under each AMV project"
+    }
+  }
+}
