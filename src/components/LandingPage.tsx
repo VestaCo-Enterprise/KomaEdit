@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { ArrowRight, Check, Lock } from 'lucide-react';
+import { ArrowRight, Check, Lock, Pause, Play, RotateCcw } from 'lucide-react';
 import { ThemeToggleButton } from '../lib/theme';
 import type { SettingsSectionId } from './SettingsPage';
 
@@ -69,6 +69,28 @@ export function LandingPage({
   onOpenSettings,
 }: LandingPageProps) {
   const [signingIn, setSigningIn] = useState(false);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(true);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  const toggleShowcasePlayback = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      void video.play();
+      setIsVideoPlaying(true);
+    } else {
+      video.pause();
+      setIsVideoPlaying(false);
+    }
+  };
+
+  const restartShowcasePlayback = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.currentTime = 0;
+    void video.play();
+    setIsVideoPlaying(true);
+  };
 
   const handleAuthAction = async () => {
     if (user) {
@@ -191,149 +213,100 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* Minimalist Vector Workstation Schematic (No AI imagery) */}
-        <section id="architecture" className="max-w-[1200px] mx-auto px-6 pb-20">
+        {/* Workstation Screen-Capture Showpiece Video */}
+        <section id="architecture" className="max-w-[1200px] mx-auto px-6 pb-20 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-1.5 max-w-xl">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">
+                See the workstation in motion
+              </h2>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                Live screen capture showing beat-locked razor splits, LUT grading, kinetic FX sliders, and side-by-side AI Edit Coach feedback inside the browser.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onEnterStudio}
+              className="koma-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-white rounded-md transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
+            >
+              Try in Studio
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
           <div className="koma-surface bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/[0.08] rounded-xl overflow-hidden">
-            {/* Window Top Bar */}
-            <div className="px-4 py-3 border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-              <div className="flex items-center gap-4">
-                <span className="font-medium text-zinc-900 dark:text-zinc-200">
-                  Sequence 01 · Sakuga Beat-Sync
+            {/* Showcase Window Header */}
+            <div className="px-4 py-3 border-b border-zinc-200 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-500 dark:text-zinc-400">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="font-medium text-zinc-900 dark:text-zinc-200 truncate">
+                  Sequence 01 · Sakuga Beat-Sync Showcase
                 </span>
-                <span className="hidden sm:inline font-mono tabular-nums">1920×1080 · 60 fps</span>
+                <span className="hidden md:inline font-mono tabular-nums text-zinc-400 dark:text-zinc-500 whitespace-nowrap">
+                  1280×720 · 24 fps · 140 BPM
+                </span>
               </div>
-              <span className="font-mono tabular-nums text-zinc-900 dark:text-zinc-200">
-                00:14:22 / 00:45:00
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={toggleShowcasePlayback}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white border border-zinc-200 dark:border-white/[0.1] rounded-md transition-colors whitespace-nowrap shrink-0"
+                >
+                  {isVideoPlaying ? (
+                    <>
+                      <Pause className="w-3.5 h-3.5" />
+                      Pause
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-3.5 h-3.5" />
+                      Play
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={restartShowcasePlayback}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white border border-zinc-200 dark:border-white/[0.1] rounded-md transition-colors whitespace-nowrap shrink-0"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Replay
+                </button>
+              </div>
+            </div>
+
+            {/* 16:9 Screen Recording Player */}
+            <div className="aspect-video w-full bg-[#0B0C0E]">
+              <video
+                ref={videoRef}
+                src="/assets/komaedit-showcase.mp4"
+                poster="/assets/komaedit-showcase-poster.jpg"
+                autoPlay
+                loop
+                muted
+                playsInline
+                controls
+                preload="metadata"
+                onPlay={() => setIsVideoPlaying(true)}
+                onPause={() => setIsVideoPlaying(false)}
+                className="w-full h-full object-cover block"
+              >
+                Your browser does not support embedded MP4 showcase playback.
+              </video>
+            </div>
+
+            {/* Quiet Technical Caption Bar */}
+            <div className="px-4 py-2.5 border-t border-zinc-200 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-500 dark:text-zinc-400">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span>Beat 16 razor split</span>
+                <span aria-hidden="true">·</span>
+                <span>Cyberpunk Neon LUT &amp; RGB scope</span>
+                <span aria-hidden="true">·</span>
+                <span>Side-by-side AI Edit Coach</span>
+              </div>
+              <span className="font-mono tabular-nums text-[11px] text-zinc-400 dark:text-zinc-500 whitespace-nowrap">
+                komaedit.app/studio/sakuga-beat-sync
               </span>
-            </div>
-
-            {/* Mock Workspace Layout Schematic */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 border-b border-zinc-200 dark:border-white/[0.08]">
-              {/* Left: Media Bin Schematic */}
-              <div className="lg:col-span-3 p-4 border-b lg:border-b-0 lg:border-r border-zinc-200 dark:border-white/[0.08] space-y-3">
-                <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                  Media Bin
-                </div>
-                <div className="space-y-2">
-                  {[
-                    { name: 'fight_cut_04.mp4', meta: '00:08 · 60fps' },
-                    { name: 'opening_pan.mp4', meta: '00:12 · 24fps' },
-                    { name: 'track_master.wav', meta: '140 BPM' },
-                    { name: 'impact_flash.png', meta: 'Overlay' },
-                  ].map((item) => (
-                    <div
-                      key={item.name}
-                      className="px-2.5 py-2 rounded-md bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200/80 dark:border-white/[0.06] flex items-center justify-between gap-2"
-                    >
-                      <span className="text-xs text-zinc-800 dark:text-zinc-200 truncate">
-                        {item.name}
-                      </span>
-                      <span className="text-[10px] font-mono tabular-nums text-zinc-500 shrink-0">
-                        {item.meta}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Center: Program Monitor Wireframe */}
-              <div className="lg:col-span-6 p-5 bg-zinc-100/70 dark:bg-[#0D0E12] flex flex-col items-center justify-center gap-3">
-                <div className="w-full max-w-md aspect-video bg-zinc-950 border border-zinc-800 rounded-md relative flex items-center justify-center overflow-hidden">
-                  {/* Minimalist safe-margin wireframe + bezier path */}
-                  <div className="w-[82%] h-[78%] border border-dashed border-zinc-700/80 flex items-center justify-center relative">
-                    <svg viewBox="0 0 240 120" className="w-44 h-24 text-zinc-400" fill="none">
-                      <path
-                        d="M 16 95 C 72 95, 84 25, 130 25 C 174 25, 186 70, 224 42"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                      />
-                      <circle cx="16" cy="95" r="3" fill="currentColor" />
-                      <circle cx="130" cy="25" r="3" fill="#2563EB" />
-                      <circle cx="224" cy="42" r="3" fill="currentColor" />
-                      <line x1="130" y1="0" x2="130" y2="120" stroke="#DC2626" strokeWidth="1" />
-                    </svg>
-                  </div>
-                  <span className="absolute bottom-2 left-2.5 text-[10px] font-mono tabular-nums text-zinc-400">
-                    Scale 118% · Velocity Curve
-                  </span>
-                </div>
-              </div>
-
-              {/* Right: Inspector Schematic */}
-              <div className="lg:col-span-3 p-4 border-t lg:border-t-0 lg:border-l border-zinc-200 dark:border-white/[0.08] space-y-3">
-                <div className="flex items-center justify-between text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                  <span>Inspector</span>
-                  <span>Transform / LUT</span>
-                </div>
-                <div className="space-y-3 pt-1">
-                  {[
-                    { label: 'Scale', val: '1.18×', pct: '64%' },
-                    { label: 'Speed Ramp', val: '185%', pct: '78%' },
-                    { label: 'Contrast', val: '+12', pct: '58%' },
-                  ].map((ctrl) => (
-                    <div key={ctrl.label} className="space-y-1">
-                      <div className="flex justify-between text-[11px]">
-                        <span className="text-zinc-600 dark:text-zinc-400">{ctrl.label}</span>
-                        <span className="font-mono tabular-nums text-zinc-900 dark:text-zinc-200">
-                          {ctrl.val}
-                        </span>
-                      </div>
-                      <div className="h-1 bg-zinc-200 dark:bg-zinc-800 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-zinc-900 dark:bg-zinc-200"
-                          style={{ width: ctrl.pct }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Bottom: Multi-Track Timeline Schematic */}
-            <div className="p-4 bg-zinc-50 dark:bg-[#101115] space-y-2 relative">
-              {/* Beat Ruler */}
-              <div className="flex items-center justify-between text-[10px] font-mono tabular-nums text-zinc-400 pb-1 border-b border-zinc-200 dark:border-white/[0.08]">
-                <span>00:00</span>
-                <span>00:08 · Beat 16</span>
-                <span>00:16 · Drop</span>
-                <span>00:24</span>
-                <span>00:32</span>
-              </div>
-
-              {/* Tracks */}
-              <div className="space-y-1.5 relative">
-                {/* Playhead line */}
-                <div className="absolute top-0 bottom-0 left-[44%] w-px bg-red-600 z-10" />
-
-                <div className="flex items-center gap-3">
-                  <span className="w-8 text-[10px] font-mono text-zinc-500">V2</span>
-                  <div className="flex-1 h-6 bg-zinc-200/70 dark:bg-zinc-900 rounded flex items-center px-1 gap-2">
-                    <div className="ml-[36%] w-[22%] h-4 rounded-sm bg-blue-600/80 dark:bg-blue-500/75" />
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="w-8 text-[10px] font-mono text-zinc-500">V1</span>
-                  <div className="flex-1 h-6 bg-zinc-200/70 dark:bg-zinc-900 rounded flex items-center px-1 gap-1">
-                    <div className="w-[24%] h-4 rounded-sm bg-zinc-800 dark:bg-zinc-300" />
-                    <div className="w-[19%] h-4 rounded-sm bg-zinc-700 dark:bg-zinc-400" />
-                    <div className="w-[28%] h-4 rounded-sm bg-zinc-800 dark:bg-zinc-300" />
-                    <div className="w-[20%] h-4 rounded-sm bg-zinc-700 dark:bg-zinc-400" />
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="w-8 text-[10px] font-mono text-zinc-500">A1</span>
-                  <div className="flex-1 h-6 bg-zinc-200/70 dark:bg-zinc-900 rounded flex items-center px-2 gap-1 overflow-hidden">
-                    {Array.from({ length: 44 }).map((_, i) => (
-                      <span
-                        key={i}
-                        className="flex-1 bg-zinc-400 dark:bg-zinc-600 rounded-xs"
-                        style={{ height: `${25 + ((i * 29) % 65)}%` }}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
         </section>
