@@ -23,6 +23,15 @@ function getGeminiClient(): GoogleGenAI {
   });
 }
 
+function parseGeminiJson(rawText: string | undefined): unknown {
+  const trimmed = (rawText || '{}').trim();
+  const cleaned = trimmed
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  return JSON.parse(cleaned || '{}');
+}
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -226,8 +235,7 @@ async function startServer() {
         },
       });
 
-      const raw = (response.text || '{}').trim();
-      res.json(JSON.parse(raw));
+      res.json(parseGeminiJson(response.text));
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'AI cut plan request failed.';
       res.status(msg.includes('GEMINI_API_KEY') ? 503 : 500).json({ error: msg });
@@ -274,8 +282,7 @@ async function startServer() {
         },
       });
 
-      const raw = (response.text || '{}').trim();
-      res.json(JSON.parse(raw));
+      res.json(parseGeminiJson(response.text));
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'AI frame analysis failed.';
       res.status(msg.includes('GEMINI_API_KEY') ? 503 : 500).json({ error: msg });
@@ -386,6 +393,10 @@ async function startServer() {
         error: error instanceof Error ? error.message : 'Failed to fetch media from URL.',
       });
     }
+  });
+
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
   });
 
   if (process.env.NODE_ENV !== 'production') {

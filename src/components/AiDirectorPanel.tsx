@@ -80,6 +80,43 @@ async function blobToBase64(blob: Blob): Promise<string> {
   });
 }
 
+async function readApiJson<T>(res: Response, fallbackError: string): Promise<T> {
+  const raw = await res.text();
+  let parsed: (T & { error?: string }) | null = null;
+  if (raw) {
+    try {
+      parsed = JSON.parse(raw) as T & { error?: string };
+    } catch {
+      parsed = null;
+    }
+  }
+
+  if (!res.ok) {
+    if (parsed?.error) {
+      throw new Error(parsed.error);
+    }
+    const trimmed = raw.trim();
+    if (
+      res.status === 404 ||
+      trimmed.startsWith('The page could not be found') ||
+      trimmed.startsWith('<!doctype') ||
+      trimmed.startsWith('<html')
+    ) {
+      throw new Error(
+        'AI backend endpoint (/api/ai) is not available on this host. Run the full-stack server (npm start) with GEMINI_API_KEY configured.',
+      );
+    }
+    throw new Error(trimmed ? trimmed.slice(0, 180) : `${fallbackError} (HTTP ${res.status})`);
+  }
+
+  if (!parsed) {
+    throw new Error(
+      'AI backend returned an unexpected non-JSON response. Make sure the full-stack server is running.',
+    );
+  }
+  return parsed;
+}
+
 export function AiDirectorPanel({
   project,
   currentTime,
@@ -128,10 +165,7 @@ export function AiDirectorPanel({
           mediaNames: project.mediaManifest.filter((m) => !m.trashed).map((m) => m.name),
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'AI Cut Plan generation failed.');
-      }
+      const data = await readApiJson<CutPlanResponse>(res, 'AI Cut Plan generation failed.');
       setCutPlan(data);
     } catch (err) {
       setAiError(err instanceof Error ? err.message : 'Failed to generate AI cut plan.');
@@ -160,10 +194,7 @@ export function AiDirectorPanel({
           prompt: `Analyze this AMV frame for ${stylePrompt}.`,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'AI frame analysis failed.');
-      }
+      const data = await readApiJson<FrameAnalysisResponse>(res, 'AI frame analysis failed.');
       setFramePlan(data);
     } catch (err) {
       setAiError(err instanceof Error ? err.message : 'Failed to analyze frame.');
