@@ -6,22 +6,51 @@
     --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-sans: 'DM Sans', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --koma-main: #2563EB;
+    --koma-main-hover: #1D4ED8;
+    --koma-main-fg: #FFFFFF;
+    --koma-main-soft: rgba(37, 99, 235, 0.12);
+    --koma-sub: #0284C7;
+    --koma-sub-fg: #FFFFFF;
+    --koma-sub-soft: rgba(2, 132, 199, 0.12);
+    --koma-bg: #FAFAFA;
+    --koma-surface: #FFFFFF;
+    --koma-surface-alt: #F4F4F5;
+    --koma-border: #E4E4E7;
+    --koma-text: #18181B;
+    --koma-text-muted: #71717A;
     color-scheme: light;
   }
 
   .dark {
+    --koma-main: #3B82F6;
+    --koma-main-hover: #60A5FA;
+    --koma-main-fg: #FFFFFF;
+    --koma-main-soft: rgba(59, 130, 246, 0.16);
+    --koma-sub: #38BDF8;
+    --koma-sub-fg: #09090B;
+    --koma-sub-soft: rgba(56, 189, 248, 0.16);
+    --koma-bg: #0B0C0E;
+    --koma-surface: #121317;
+    --koma-surface-alt: #181A20;
+    --koma-border: rgba(255, 255, 255, 0.08);
+    --koma-text: #F4F4F5;
+    --koma-text-muted: #A1A1AA;
     color-scheme: dark;
+  }
+
+  html[data-custom-palette="on"] {
+    --color-blue-600: var(--koma-main);
+    --color-blue-500: var(--koma-main-hover);
+    --color-blue-400: var(--koma-sub);
+    --color-blue-700: var(--koma-main);
+    --color-blue-300: var(--koma-sub);
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #fafafa;
-    color: #18181b;
-  }
-
-  .dark body {
-    background-color: #0b0c0e;
-    color: #f4f4f5;
+    background-color: var(--koma-bg);
+    color: var(--koma-text);
   }
 
   h1, h2, h3, .font-display {
@@ -35,7 +64,54 @@
   }
 }
 
-/* Minimalist scrollbars synced to Light & Dark theme */
+@layer components {
+  html[data-custom-palette="on"] .koma-canvas {
+    background-color: var(--koma-bg) !important;
+    color: var(--koma-text) !important;
+  }
+
+  html[data-custom-palette="on"] .koma-header {
+    background-color: var(--koma-bg) !important;
+    border-color: var(--koma-border) !important;
+  }
+
+  html[data-custom-palette="on"] .koma-surface {
+    background-color: var(--koma-surface) !important;
+    border-color: var(--koma-border) !important;
+    color: var(--koma-text);
+  }
+
+  html[data-custom-palette="on"] .koma-surface-alt {
+    background-color: var(--koma-surface-alt) !important;
+    border-color: var(--koma-border) !important;
+  }
+
+  html[data-custom-palette="on"] .koma-border {
+    border-color: var(--koma-border) !important;
+  }
+
+  html[data-custom-palette="on"] .koma-btn-primary {
+    background-color: var(--koma-main) !important;
+    color: var(--koma-main-fg) !important;
+    border-color: var(--koma-main) !important;
+  }
+
+  html[data-custom-palette="on"] .koma-btn-primary:hover {
+    background-color: var(--koma-main-hover) !important;
+  }
+
+  html[data-custom-palette="on"] .koma-accent-text {
+    color: var(--koma-main) !important;
+  }
+
+  html[data-custom-palette="on"] .koma-sub-badge {
+    background-color: var(--koma-sub-soft) !important;
+    color: var(--koma-sub) !important;
+    border-color: var(--koma-sub) !important;
+  }
+}
+
+/* Minimalist scrollbars synced to Light, Dark & Custom Palettes */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

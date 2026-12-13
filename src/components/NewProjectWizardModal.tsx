@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, Cloud, Film, HardDrive, X } from 'lucide-react';
+import { loadStudioPreferences } from '../lib/palette';
 import { getStoredLowRamPreference } from '../lib/performance';
 import {
   createProjectFromTemplate,
@@ -73,7 +74,8 @@ export function NewProjectWizardModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const project = createProjectFromTemplate(selectedTemplate, {
+    const prefs = loadStudioPreferences();
+    const baseProject = createProjectFromTemplate(selectedTemplate, {
       name: name.trim() || selectedTemplate.name,
       ownerId: isSignedIn && cloudSynced ? userId : null,
       cloudSynced: isSignedIn && cloudSynced,
@@ -82,8 +84,13 @@ export function NewProjectWizardModal({
         height: Math.max(128, Math.min(4320, Number(height) || 1080)),
         fps: Math.max(1, Math.min(240, Number(fps) || 60)),
         durationSec: Math.max(5, Math.min(3600, Number(durationSec) || 45)),
+        autosaveIntervalSec: prefs.defaultAutosaveSec,
       },
     });
+    const project: AmvProject = {
+      ...baseProject,
+      snapToBeats: prefs.defaultSnapToBeats,
+    };
     onCreate(project);
   };
 

@@ -15,6 +15,7 @@ import {
   exportAudioMixdownWav,
   renderProjectVideo,
 } from '../lib/exportEngine';
+import { loadStudioPreferences } from '../lib/palette';
 import { getPerformanceProfile, getStoredLowRamPreference } from '../lib/performance';
 import type { AmvProject } from '../types/amv';
 
@@ -52,7 +53,9 @@ export function ExportModal({
     effectiveLowRam ? Math.min(30, project.settings.fps || 30) : project.settings.fps || 30,
   );
   const [bitrateMbps, setBitrateMbps] = useState<number>(() => (effectiveLowRam ? 4 : 8));
-  const [container, setContainer] = useState<'webm' | 'mp4'>('webm');
+  const [container, setContainer] = useState<'webm' | 'mp4'>(
+    () => loadStudioPreferences().defaultExportFormat,
+  );
   const [rangeMode, setRangeMode] = useState<'full' | 'loop'>('full');
 
   const [rendering, setRendering] = useState(false);

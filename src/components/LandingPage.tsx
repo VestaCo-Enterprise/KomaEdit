@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { User } from 'firebase/auth';
 import { ArrowRight, Check, Lock } from 'lucide-react';
 import { ThemeToggleButton } from '../lib/theme';
+import type { SettingsSectionId } from './SettingsPage';
 
 interface LandingPageProps {
   user: User | null;
@@ -10,6 +11,7 @@ interface LandingPageProps {
   onSignUpOrIn: () => Promise<void>;
   onEnterStudio: () => void;
   onOpenProModal: () => void;
+  onOpenSettings: (section?: SettingsSectionId) => void;
 }
 
 const CAPABILITIES = [
@@ -64,6 +66,7 @@ export function LandingPage({
   onSignUpOrIn,
   onEnterStudio,
   onOpenProModal,
+  onOpenSettings,
 }: LandingPageProps) {
   const [signingIn, setSigningIn] = useState(false);
 
@@ -81,9 +84,9 @@ export function LandingPage({
   };
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-[#0B0C0E] text-zinc-900 dark:text-zinc-100 flex flex-col transition-colors">
+    <div className="min-h-screen koma-canvas bg-zinc-50 dark:bg-[#0B0C0E] text-zinc-900 dark:text-zinc-100 flex flex-col transition-colors">
       {/* Top Bar: 3 clean zones */}
-      <header className="sticky top-0 z-30 bg-zinc-50/95 dark:bg-[#0B0C0E]/95 backdrop-blur border-b border-zinc-200 dark:border-white/[0.08]">
+      <header className="sticky top-0 z-30 koma-header bg-zinc-50/95 dark:bg-[#0B0C0E]/95 backdrop-blur border-b border-zinc-200 dark:border-white/[0.08]">
         <div className="max-w-[1200px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
           <a
             href="#top"
@@ -118,6 +121,13 @@ export function LandingPage({
             >
               {projectCount > 0 ? `Projects (${projectCount})` : 'Open Studio'}
             </button>
+            <button
+              type="button"
+              onClick={() => onOpenSettings('palette')}
+              className="hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
+            >
+              Settings
+            </button>
           </nav>
 
           <div className="flex items-center gap-2.5 shrink-0">
@@ -126,7 +136,7 @@ export function LandingPage({
               type="button"
               disabled={signingIn}
               onClick={handleAuthAction}
-              className="px-4 py-2 text-xs font-medium bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-white rounded-md transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+              className="koma-btn-primary px-4 py-2 text-xs font-medium bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-white rounded-md transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
             >
               {user ? 'Go to Projects' : signingIn ? 'Connecting...' : 'Sign Up Free'}
             </button>
@@ -156,7 +166,7 @@ export function LandingPage({
                 type="button"
                 disabled={signingIn}
                 onClick={handleAuthAction}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-white rounded-md transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+                className="koma-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-white rounded-md transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
               >
                 {user ? 'Open Your Workspace' : signingIn ? 'Opening Google Sign-Up...' : 'Sign Up with Google'}
                 <ArrowRight className="w-4 h-4" />
@@ -183,7 +193,7 @@ export function LandingPage({
 
         {/* Minimalist Vector Workstation Schematic (No AI imagery) */}
         <section id="architecture" className="max-w-[1200px] mx-auto px-6 pb-20">
-          <div className="bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/[0.08] rounded-xl overflow-hidden">
+          <div className="koma-surface bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/[0.08] rounded-xl overflow-hidden">
             {/* Window Top Bar */}
             <div className="px-4 py-3 border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
               <div className="flex items-center gap-4">
@@ -386,7 +396,7 @@ export function LandingPage({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
               {/* Free Plan */}
-              <div className="bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/[0.08] rounded-xl p-7 flex flex-col justify-between gap-6">
+              <div className="koma-surface bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/[0.08] rounded-xl p-7 flex flex-col justify-between gap-6">
                 <div className="space-y-4">
                   <div className="flex items-baseline justify-between">
                     <div>
@@ -428,7 +438,7 @@ export function LandingPage({
               </div>
 
               {/* Pro Plan */}
-              <div className="bg-white dark:bg-[#121317] border border-zinc-900 dark:border-white/30 rounded-xl p-7 flex flex-col justify-between gap-6">
+              <div className="koma-surface bg-white dark:bg-[#121317] border border-zinc-900 dark:border-white/30 rounded-xl p-7 flex flex-col justify-between gap-6">
                 <div className="space-y-4">
                   <div className="flex items-baseline justify-between">
                     <div>
@@ -467,7 +477,7 @@ export function LandingPage({
                 <button
                   type="button"
                   onClick={onOpenProModal}
-                  className="w-full py-2.5 px-4 text-xs font-medium bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-white rounded-md transition-colors"
+                  className="koma-btn-primary w-full py-2.5 px-4 text-xs font-medium bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-white rounded-md transition-colors"
                 >
                   {isPro ? 'KomaEdit Pro Active' : 'Unlock KomaEdit Pro'}
                 </button>
@@ -497,10 +507,10 @@ export function LandingPage({
             </button>
             <button
               type="button"
-              onClick={onOpenProModal}
+              onClick={() => onOpenSettings('plan')}
               className="hover:text-zinc-900 dark:hover:text-white transition-colors"
             >
-              Pro Membership
+              Settings &amp; Plan
             </button>
           </div>
         </div>

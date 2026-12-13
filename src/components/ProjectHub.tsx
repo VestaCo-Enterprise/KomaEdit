@@ -20,6 +20,7 @@ import { formatBytes } from '../lib/storage';
 import { TEMPLATE_PRESETS } from '../lib/templates';
 import { ThemeToggleButton } from '../lib/theme';
 import type { AmvProject, StorageBreakdown, TemplatePreset } from '../types/amv';
+import type { SettingsSectionId } from './SettingsPage';
 import { TemplateWireframe } from './TemplateWireframe';
 
 interface ProjectHubProps {
@@ -41,6 +42,7 @@ interface ProjectHubProps {
   onSyncAllFromCloud: () => void;
   onOpenStorageMonitor: () => void;
   onOpenProModal: () => void;
+  onOpenSettings: (section?: SettingsSectionId) => void;
   onGoHome: () => void;
 }
 
@@ -77,6 +79,7 @@ export function ProjectHub({
   onSyncAllFromCloud,
   onOpenStorageMonitor,
   onOpenProModal,
+  onOpenSettings,
   onGoHome,
 }: ProjectHubProps) {
   const [search, setSearch] = useState('');
@@ -112,7 +115,7 @@ export function ProjectHub({
 
   return (
     <div
-      className="min-h-screen bg-zinc-50 dark:bg-[#0B0C0E] text-zinc-900 dark:text-zinc-100 flex flex-col transition-colors"
+      className="min-h-screen koma-canvas bg-zinc-50 dark:bg-[#0B0C0E] text-zinc-900 dark:text-zinc-100 flex flex-col transition-colors"
       onDragOver={(e) => {
         e.preventDefault();
         setIsDraggingFile(true);
@@ -121,7 +124,7 @@ export function ProjectHub({
       onDrop={handleDrop}
     >
       {/* Minimalist Top Bar */}
-      <header className="sticky top-0 z-30 bg-zinc-50/95 dark:bg-[#0B0C0E]/95 backdrop-blur border-b border-zinc-200 dark:border-white/[0.08]">
+      <header className="sticky top-0 z-30 koma-header bg-zinc-50/95 dark:bg-[#0B0C0E]/95 backdrop-blur border-b border-zinc-200 dark:border-white/[0.08]">
         <div className="max-w-[1320px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
           <button
             type="button"
@@ -160,6 +163,13 @@ export function ProjectHub({
             >
               Storage
             </button>
+            <button
+              type="button"
+              onClick={() => onOpenSettings('palette')}
+              className="hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
+            >
+              Settings
+            </button>
           </nav>
 
           <div className="flex items-center gap-2.5 shrink-0">
@@ -167,7 +177,7 @@ export function ProjectHub({
             <button
               type="button"
               onClick={() => onOpenWizard()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-950 rounded-md transition-colors whitespace-nowrap shrink-0"
+              className="koma-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-950 rounded-md transition-colors whitespace-nowrap shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               New Project
@@ -214,15 +224,15 @@ export function ProjectHub({
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
-              onClick={onOpenProModal}
+              onClick={() => onOpenSettings('plan')}
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 isPro
                   ? 'bg-blue-600/10 border-blue-600/30 text-blue-700 dark:text-blue-300'
-                  : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-white/[0.1] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                  : 'koma-surface bg-white dark:bg-zinc-900 border-zinc-200 dark:border-white/[0.1] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'
               }`}
             >
               <Lock className="w-3.5 h-3.5" />
-              {isPro ? 'KomaEdit Pro' : 'Upgrade to Pro'}
+              {isPro ? 'KomaEdit Pro' : 'Plan & Pro'}
             </button>
 
             {storageStats && (
@@ -364,7 +374,7 @@ export function ProjectHub({
                 return (
                   <div
                     key={project.id}
-                    className="bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/20 rounded-lg overflow-hidden flex flex-col transition-colors"
+                    className="koma-surface bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/20 rounded-lg overflow-hidden flex flex-col transition-colors"
                   >
                     <button
                       type="button"
@@ -434,7 +444,7 @@ export function ProjectHub({
                         <button
                           type="button"
                           onClick={() => onOpenProject(project)}
-                          className="px-3 py-1.5 text-xs font-medium bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-950 rounded transition-colors whitespace-nowrap"
+                          className="koma-btn-primary px-3 py-1.5 text-xs font-medium bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-950 rounded transition-colors whitespace-nowrap"
                         >
                           Open Editor
                         </button>
@@ -513,7 +523,7 @@ export function ProjectHub({
             {TEMPLATE_PRESETS.map((tpl: TemplatePreset) => (
               <div
                 key={tpl.id}
-                className="bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/[0.08] rounded-lg overflow-hidden flex flex-col"
+                className="koma-surface bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/[0.08] rounded-lg overflow-hidden flex flex-col"
               >
                 <TemplateWireframe
                   width={tpl.settings.width}

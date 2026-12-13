@@ -5,8 +5,10 @@ import { LandingPage } from './components/LandingPage';
 import { NewProjectWizardModal } from './components/NewProjectWizardModal';
 import { PremiumModal } from './components/PremiumModal';
 import { ProjectHub } from './components/ProjectHub';
+import { SettingsPage, type SettingsSectionId } from './components/SettingsPage';
 import { StorageMonitorModal } from './components/StorageMonitorModal';
 import { StudioWorkspace } from './components/StudioWorkspace';
+import { useLowRamMode } from './lib/performance';
 import {
   deleteCloudProject,
   pullCloudProjects,
@@ -47,9 +49,12 @@ function StudioApp() {
   const [wizardTemplateId, setWizardTemplateId] = useState<string | undefined>(undefined);
   const [storageModalOpen, setStorageModalOpen] = useState(false);
   const [proModalOpen, setProModalOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState<SettingsSectionId>('palette');
   const [bannerMessage, setBannerMessage] = useState<string | null>(null);
 
   const { isPro, activatePro, deactivatePro } = useProPlan(user?.uid || null);
+  const { lowRam, toggleLowRam } = useLowRamMode();
 
   const autosaveTimerRef = useRef<number | null>(null);
   const editCounterRef = useRef<number>(0);
@@ -378,12 +383,39 @@ function StudioApp() {
         </div>
       )}
 
-      {activeProject ? (
+      {settingsOpen ? (
+        <SettingsPage
+          key={settingsSection}
+          user={user}
+          isPro={isPro}
+          lowRam={lowRam}
+          storageStats={storageStats}
+          backLabel={
+            activeProject
+              ? `Back to ${activeProject.name}`
+              : screen === 'hub'
+                ? 'Back to Hub'
+                : 'Back to Home'
+          }
+          initialSection={settingsSection}
+          onToggleLowRam={toggleLowRam}
+          onActivatePro={activatePro}
+          onDeactivatePro={deactivatePro}
+          onOpenProModal={() => setProModalOpen(true)}
+          onOpenStorageMonitor={() => setStorageModalOpen(true)}
+          onSignIn={() => handleSignIn(false)}
+          onSignOut={handleSignOut}
+          onBack={() => setSettingsOpen(false)}
+          onNotify={setBannerMessage}
+        />
+      ) : activeProject ? (
         <StudioWorkspace
           project={activeProject}
           versions={activeVersions}
           user={user}
           isPro={isPro}
+          lowRam={lowRam}
+          onToggleLowRam={toggleLowRam}
           saveStatus={saveStatus}
           onUpdateProject={handleUpdateProject}
           onCreateCheckpoint={createCheckpoint}
@@ -391,6 +423,10 @@ function StudioApp() {
           onExportProject={handleExportProject}
           onOpenStorageMonitor={() => setStorageModalOpen(true)}
           onOpenProModal={() => setProModalOpen(true)}
+          onOpenSettings={(sec = 'palette') => {
+            setSettingsSection(sec);
+            setSettingsOpen(true);
+          }}
           onBackToHub={() => {
             setActiveProjectId(null);
             setScreen('hub');
@@ -405,6 +441,10 @@ function StudioApp() {
           onSignUpOrIn={() => handleSignIn(true)}
           onEnterStudio={() => setScreen('hub')}
           onOpenProModal={() => setProModalOpen(true)}
+          onOpenSettings={(sec = 'palette') => {
+            setSettingsSection(sec);
+            setSettingsOpen(true);
+          }}
         />
       ) : (
         <ProjectHub
@@ -429,6 +469,10 @@ function StudioApp() {
           onSyncAllFromCloud={() => loadLocalAndMergeCloud(user)}
           onOpenStorageMonitor={() => setStorageModalOpen(true)}
           onOpenProModal={() => setProModalOpen(true)}
+          onOpenSettings={(sec = 'palette') => {
+            setSettingsSection(sec);
+            setSettingsOpen(true);
+          }}
           onGoHome={() => setScreen('landing')}
         />
       )}

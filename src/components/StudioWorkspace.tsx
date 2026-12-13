@@ -15,6 +15,7 @@ import {
   Move,
   Music2,
   Plus,
+  Settings,
   Sliders,
   Sparkles,
   Type,
@@ -27,7 +28,7 @@ import { EditingAiChatPanel } from './EditingAiChatPanel';
 import { EffectsColorPanel } from './EffectsColorPanel';
 import { ExportModal } from './ExportModal';
 import { generateVideoProxy, processImportedFiles } from '../lib/mediaProcessor';
-import { useLowRamMode } from '../lib/performance';
+import { getPerformanceProfile } from '../lib/performance';
 import { loadShortcuts } from '../lib/shortcuts';
 import { generateId } from '../lib/templates';
 import type {
@@ -47,6 +48,7 @@ import {
 } from './MediaImportModals';
 import { ProgramMonitor } from './ProgramMonitor';
 import { ProjectSettingsModal } from './ProjectSettingsModal';
+import type { SettingsSectionId } from './SettingsPage';
 import { KeyboardShortcutsModal, TimelineCommentsDrawer } from './StudioToolModals';
 import { TextOverlayPanel } from './TextOverlayPanel';
 import { TimelinePanel } from './TimelinePanel';
@@ -59,7 +61,10 @@ interface StudioWorkspaceProps {
   user: User | null;
   saveStatus: 'saved' | 'saving' | 'dirty';
   isPro: boolean;
+  lowRam: boolean;
+  onToggleLowRam: () => void;
   onOpenProModal: () => void;
+  onOpenSettings: (section?: SettingsSectionId) => void;
   onUpdateProject: (updated: AmvProject) => void;
   onCreateCheckpoint: (label: string, trigger: ProjectVersion['trigger'], targetProject?: AmvProject) => void;
   onRestoreVersion: (version: ProjectVersion) => void;
@@ -74,7 +79,10 @@ export function StudioWorkspace({
   user,
   saveStatus,
   isPro,
+  lowRam,
+  onToggleLowRam,
   onOpenProModal,
+  onOpenSettings,
   onUpdateProject,
   onCreateCheckpoint,
   onRestoreVersion,
@@ -91,7 +99,7 @@ export function StudioWorkspace({
   const [clipboardClips, setClipboardClips] = useState<Clip[]>([]);
   const [shortcuts, setShortcuts] = useState<KeyboardShortcutMap>(() => loadShortcuts());
 
-  const { lowRam, toggleLowRam, profile } = useLowRamMode();
+  const profile = getPerformanceProfile(lowRam);
 
   // Bounded Undo/Redo stack (15 steps in 4 GB Eco Mode, 30 standard)
   const [undoStack, setUndoStack] = useState<AmvProject[]>([]);
@@ -135,8 +143,8 @@ export function StudioWorkspace({
     if (!lowRam) {
       setShowAiChat(false);
     }
-    toggleLowRam();
-  }, [lowRam, toggleLowRam]);
+    onToggleLowRam();
+  }, [lowRam, onToggleLowRam]);
 
   const offlineCount = project.mediaManifest.filter((m) => m.needsRelink).length;
   const selectedClips = project.clips.filter((c) => selectedClipIds.has(c.id));
@@ -617,7 +625,7 @@ export function StudioWorkspace({
 
   return (
     <div
-      className="h-screen bg-zinc-50 dark:bg-[#0B0C0E] text-zinc-900 dark:text-zinc-100 flex flex-col overflow-hidden"
+      className="h-screen koma-canvas bg-zinc-50 dark:bg-[#0B0C0E] text-zinc-900 dark:text-zinc-100 flex flex-col overflow-hidden"
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('Files')) {
           e.preventDefault();
@@ -638,7 +646,7 @@ export function StudioWorkspace({
       }}
     >
       {/* Top Studio Bar */}
-      <header className="h-14 shrink-0 bg-white dark:bg-[#121317] border-b border-zinc-200 dark:border-white/[0.08] px-4 flex items-center justify-between gap-4">
+      <header className="h-14 shrink-0 koma-header bg-white dark:bg-[#121317] border-b border-zinc-200 dark:border-white/[0.08] px-4 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
@@ -693,9 +701,20 @@ export function StudioWorkspace({
           <button
             type="button"
             onClick={() => setShowSettingsModal(true)}
+            title="Sequence resolution, FPS, and cloud sync settings"
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-zinc-100 dark:bg-[#0B0C0E] hover:bg-zinc-200 dark:hover:bg-white/5 border border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
             <Sliders className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
+            Sequence
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onOpenSettings('palette')}
+            title="Studio Settings, Plan & Custom Palettes"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-zinc-100 dark:bg-[#0B0C0E] hover:bg-zinc-200 dark:hover:bg-white/5 border border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+          >
+            <Settings className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
             Settings
           </button>
 
@@ -767,7 +786,7 @@ export function StudioWorkspace({
           <button
             type="button"
             onClick={() => setShowExportModal(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className="koma-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
             <Film className="w-3.5 h-3.5" />
             Export

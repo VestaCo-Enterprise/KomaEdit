@@ -1,5 +1,24 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Moon, Sun } from 'lucide-react';
+import {
+  applyPaletteCssVariables,
+  DEFAULT_DARK_SLOTS,
+  DEFAULT_LIGHT_SLOTS,
+  derivePaletteFromMain,
+  getReadableForeground,
+  isLightHex,
+  loadSavedCustomPalettes,
+  loadStoredPaletteState,
+  normalizeHex,
+  PRESET_PALETTES,
+  saveCustomPalettesList,
+  saveStoredPaletteState,
+  type PaletteHarmonyMode,
+  type PaletteSlotKey,
+  type PaletteSlots,
+  type StoredPaletteState,
+  type StudioPalette,
+} from './palette';
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -7,6 +26,19 @@ interface ThemeContextValue {
   theme: ThemeMode;
   setTheme: (mode: ThemeMode) => void;
   toggleTheme: () => void;
+  paletteState: StoredPaletteState;
+  activeSlots: PaletteSlots;
+  savedPalettes: StudioPalette[];
+  allPalettes: StudioPalette[];
+  selectPalette: (palette: StudioPalette) => void;
+  updatePaletteSlot: (slot: PaletteSlotKey, hex: string, autoMatchContrast?: boolean) => void;
+  applyHarmonyFromMain: (
+    surfaceTone: 'light' | 'dark',
+    harmony: PaletteHarmonyMode,
+  ) => void;
+  saveCustomPalette: (name: string) => StudioPalette;
+  deleteCustomPalette: (id: string) => void;
+  resetPalette: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -26,6 +58,8 @@ function getInitialTheme(): ThemeMode {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>(getInitialTheme);
+  const [paletteState, setPaletteState] = useState<StoredPaletteState>(loadStoredPaletteState);
+  const [savedPalettes, setSavedPalettes] = useState<StudioPalette[]>(loadSavedCustomPalettes);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -41,6 +75,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, [theme]);
 
+  useEffect(() => {
+    applyPaletteCssVariables(paletteState.slots, paletteState.customEnabled, theme);
+    saveStoredPaletteState(paletteState);
+  }, [paletteState, theme]);
+
   const setTheme = useCallback((mode: ThemeMode) => {
     setThemeState(mode);
   }, []);
@@ -49,8 +88,146 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
+  const selectPalette = useCallback((palette: StudioPalette) => {
+    if (palette.isDefault) {
+      setPaletteState((prev) => ({
+        ...prev,
+        activePaletteId: palette.id,
+        customEnabled: false,
+      }));
+      return;
+    }
+    const nextTheme: ThemeMode = isLightHex(palette.slots.canvas) ? 'light' : 'dark';
+    setThemeState(nextTheme);
+    setPaletteState({
+      activePaletteId: palette.id,
+      customEnabled: true,
+      slots: { ...palette.slots },
+    });
+  }, []);
+
+  const updatePaletteSlot = useCallback(
+    (slot: PaletteSlotKey, rawHex: string, autoMatchContrast = true) => {
+      const hex = normalizeHex(rawHex);
+      setPaletteState((prev) => {
+        const baseSlots = prev.customEnabled
+          ? prev.slots
+          : theme === 'dark'
+            ? DEFAULT_DARK_SLOTS
+            : DEFAULT_LIGHT_SLOTS;
+        const nextSlots: PaletteSlots = {
+          ...baseSlots,
+          [slot]: hex,
+        };
+        if (autoMatchContrast && (slot === 'canvas' || slot === 'surface')) {
+          nextSlots.text = getReadableForeground(nextSlots.canvas).hex;
+        }
+        if (slot === 'canvas') {
+          setThemeState(isLightHex(hex) ? 'light' : 'dark');
+        }
+        return {
+          activePaletteId: 'custom-unsaved',
+          customEnabled: true,
+          slots: nextSlots,
+        };
+      });
+    },
+    [theme],
+  );
+
+  const applyHarmonyFromMain = useCallback(
+    (surfaceTone: 'light' | 'dark', harmony: PaletteHarmonyMode) => {
+      setThemeState(surfaceTone);
+      setPaletteState((prev) => {
+        const currentMain = prev.customEnabled
+          ? prev.slots.main
+          : surfaceTone === 'dark'
+            ? DEFAULT_DARK_SLOTS.main
+            : DEFAULT_LIGHT_SLOTS.main;
+        const derived = derivePaletteFromMain(currentMain, surfaceTone, harmony);
+        return {
+          activePaletteId: 'custom-unsaved',
+          customEnabled: true,
+          slots: derived,
+        };
+      });
+    },
+    [],
+  );
+
+  const saveCustomPalette = useCallback(
+    (name: string): StudioPalette => {
+      const cleanName = name.trim().slice(0, 36) || 'Custom Palette';
+      const newPalette: StudioPalette = {
+        id: `custom_${Date.now()}`,
+        name: cleanName,
+        isCustom: true,
+        slots: { ...paletteState.slots },
+      };
+      const nextList = [newPalette, ...savedPalettes].slice(0, 16);
+      setSavedPalettes(nextList);
+      saveCustomPalettesList(nextList);
+      setPaletteState((prev) => ({
+        ...prev,
+        activePaletteId: newPalette.id,
+        customEnabled: true,
+      }));
+      return newPalette;
+    },
+    [paletteState.slots, savedPalettes],
+  );
+
+  const deleteCustomPalette = useCallback(
+    (id: string) => {
+      const nextList = savedPalettes.filter((p) => p.id !== id);
+      setSavedPalettes(nextList);
+      saveCustomPalettesList(nextList);
+      if (paletteState.activePaletteId === id) {
+        setPaletteState((prev) => ({
+          ...prev,
+          activePaletteId: 'default-studio',
+          customEnabled: false,
+        }));
+      }
+    },
+    [paletteState.activePaletteId, savedPalettes],
+  );
+
+  const resetPalette = useCallback(() => {
+    setPaletteState((prev) => ({
+      ...prev,
+      activePaletteId: 'default-studio',
+      customEnabled: false,
+      slots: theme === 'dark' ? { ...DEFAULT_DARK_SLOTS } : { ...DEFAULT_LIGHT_SLOTS },
+    }));
+  }, [theme]);
+
+  const activeSlots = paletteState.customEnabled
+    ? paletteState.slots
+    : theme === 'dark'
+      ? DEFAULT_DARK_SLOTS
+      : DEFAULT_LIGHT_SLOTS;
+
+  const allPalettes = [...PRESET_PALETTES, ...savedPalettes];
+
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
+    <ThemeContext.Provider
+      value={{
+        theme,
+        setTheme,
+        toggleTheme,
+        paletteState,
+        activeSlots,
+        savedPalettes,
+        allPalettes,
+        selectPalette,
+        updatePaletteSlot,
+        applyHarmonyFromMain,
+        saveCustomPalette,
+        deleteCustomPalette,
+        resetPalette,
+      }}
+    >
       {children}
     </ThemeContext.Provider>
   );
