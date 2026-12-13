@@ -11,6 +11,7 @@ import {
   History,
   Keyboard,
   Lock,
+  MessageSquare,
   Move,
   Music2,
   Plus,
@@ -22,6 +23,7 @@ import {
 import { ThemeToggleButton } from '../lib/theme';
 import { AiDirectorPanel } from './AiDirectorPanel';
 import { BeatAudioPanel } from './BeatAudioPanel';
+import { EditingAiChatPanel } from './EditingAiChatPanel';
 import { EffectsColorPanel } from './EffectsColorPanel';
 import { ExportModal } from './ExportModal';
 import { generateVideoProxy, processImportedFiles } from '../lib/mediaProcessor';
@@ -107,11 +109,34 @@ export function StudioWorkspace({
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
   const [showCommentsDrawer, setShowCommentsDrawer] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
+  const [showAiChat, setShowAiChat] = useState(false);
+  const [recentActions, setRecentActions] = useState<string[]>([]);
   const [inspectorTab, setInspectorTab] = useState<
     'transform' | 'fx-color' | 'text-gfx' | 'beat-audio' | 'ai-director'
   >('transform');
 
   const dragMediaIdRef = useRef<string | null>(null);
+  const effectiveAiChatOpen = showAiChat && !lowRam;
+
+  const logEditAction = useCallback(
+    (summary: string) => {
+      if (lowRam) return;
+      const stamp = new Date().toLocaleTimeString(undefined, {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+      setRecentActions((prev) => [...prev.slice(-14), `${stamp} · ${summary}`]);
+    },
+    [lowRam],
+  );
+
+  const handleToggleLowRam = useCallback(() => {
+    if (!lowRam) {
+      setShowAiChat(false);
+    }
+    toggleLowRam();
+  }, [lowRam, toggleLowRam]);
 
   const offlineCount = project.mediaManifest.filter((m) => m.needsRelink).length;
   const selectedClips = project.clips.filter((c) => selectedClipIds.has(c.id));
@@ -121,10 +146,15 @@ export function StudioWorkspace({
       if (recordUndo) {
         setUndoStack((prev) => [...prev.slice(-(profile.maxUndoSteps - 1)), project]);
         setRedoStack([]);
+        if (!lowRam) {
+          logEditAction(
+            `Updated timeline (${updated.clips.length} clips, ${updated.markers.length} markers, tool: ${toolMode})`,
+          );
+        }
       }
       onUpdateProject({ ...updated, updatedAtMs: Date.now() });
     },
-    [onUpdateProject, profile.maxUndoSteps, project],
+    [logEditAction, lowRam, onUpdateProject, profile.maxUndoSteps, project, toolMode],
   );
 
   const handleUndo = useCallback(() => {
@@ -132,16 +162,18 @@ export function StudioWorkspace({
     const prev = undoStack[undoStack.length - 1];
     setUndoStack((s) => s.slice(0, -1));
     setRedoStack((r) => [...r.slice(-(profile.maxUndoSteps - 1)), project]);
+    logEditAction('Undo previous edit');
     onUpdateProject({ ...prev, updatedAtMs: Date.now() });
-  }, [onUpdateProject, profile.maxUndoSteps, project, undoStack]);
+  }, [logEditAction, onUpdateProject, profile.maxUndoSteps, project, undoStack]);
 
   const handleRedo = useCallback(() => {
     if (redoStack.length === 0) return;
     const next = redoStack[redoStack.length - 1];
     setRedoStack((r) => r.slice(0, -1));
     setUndoStack((u) => [...u.slice(-(profile.maxUndoSteps - 1)), project]);
+    logEditAction('Redo edit');
     onUpdateProject({ ...next, updatedAtMs: Date.now() });
-  }, [onUpdateProject, profile.maxUndoSteps, project, redoStack]);
+  }, [logEditAction, onUpdateProject, profile.maxUndoSteps, project, redoStack]);
 
   // Playback loop supporting JKL shuttle speeds, Loop Region, and Eco FPS throttling
   useEffect(() => {
@@ -689,10 +721,10 @@ export function StudioWorkspace({
 
           <button
             type="button"
-            onClick={toggleLowRam}
+            onClick={handleToggleLowRam}
             title={
               lowRam
-                ? '4 GB RAM Eco Mode ON (24fps preview, lighter proxies & effects)'
+                ? '4 GB RAM Eco Mode ON (24fps preview, lighter proxies & AI Chat disabled)'
                 : 'Enable 4 GB RAM Eco Mode'
             }
             className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border rounded-lg transition-colors whitespace-nowrap shrink-0 ${
@@ -703,6 +735,31 @@ export function StudioWorkspace({
           >
             <Cpu className="w-3.5 h-3.5" />
             {lowRam ? 'Eco 4GB' : 'Std'}
+          </button>
+
+          <button
+            type="button"
+            disabled={lowRam}
+            onClick={() => setShowAiChat((v) => !v)}
+            title={
+              lowRam
+                ? 'AI Edit Coach is disabled while Eco 4GB mode is active'
+                : isPro
+                  ? 'Toggle Side-by-Side AI Edit Coach'
+                  : 'AI Edit Coach (KomaEdit Pro)'
+            }
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:opacity-45 disabled:cursor-not-allowed ${
+              effectiveAiChatOpen
+                ? 'bg-blue-600/15 border-blue-500/40 text-blue-700 dark:text-blue-300'
+                : 'bg-zinc-100 dark:bg-[#0B0C0E] hover:bg-zinc-200 dark:hover:bg-white/5 border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-200'
+            }`}
+          >
+            {isPro || lowRam ? (
+              <MessageSquare className="w-3.5 h-3.5" />
+            ) : (
+              <Lock className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+            )}
+            <span>AI Chat</span>
           </button>
 
           <ThemeToggleButton />
@@ -742,8 +799,11 @@ export function StudioWorkspace({
         </div>
       )}
 
-      {/* Main Split: Media Bin + Program Monitor */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 overflow-hidden">
+      {/* Main Workspace + Optional Side-by-Side AI Chat */}
+      <div className="flex-1 min-h-0 flex overflow-hidden">
+        <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
+          {/* Main Split: Media Bin + Program Monitor + Inspector */}
+          <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 overflow-hidden">
         <MediaBinPanel
           mediaManifest={project.mediaManifest}
           clips={project.clips}
@@ -902,30 +962,47 @@ export function StudioWorkspace({
       </div>
 
       {/* Bottom: Pro NLE Multi-Track Timeline */}
-      <TimelinePanel
-        project={project}
-        currentTime={currentTime}
-        isPlaying={isPlaying}
-        toolMode={toolMode}
-        selectedClipIds={selectedClipIds}
-        canUndo={undoStack.length > 0}
-        canRedo={redoStack.length > 0}
-        hasClipboard={clipboardClips.length > 0}
-        onChangeToolMode={setToolMode}
-        onSelectClips={setSelectedClipIds}
-        onSeek={(t) => setCurrentTime(t)}
-        onUpdateProject={commitProjectChange}
-        onAddClipToTrack={addClipToTrack}
-        onDropMediaIdRef={dragMediaIdRef}
-        onUndo={handleUndo}
-        onRedo={handleRedo}
-        onCopyClips={handleCopyClips}
-        onPasteClips={handlePasteClips}
-        onGroupToggle={handleGroupToggle}
-        onCreateNestedSequence={handleCreateNestedSequence}
-        onDeleteSelectedClips={handleDeleteSelectedClips}
-        onOpenCommentsDrawer={() => setShowCommentsDrawer(true)}
-      />
+          <TimelinePanel
+            project={project}
+            currentTime={currentTime}
+            isPlaying={isPlaying}
+            toolMode={toolMode}
+            selectedClipIds={selectedClipIds}
+            canUndo={undoStack.length > 0}
+            canRedo={redoStack.length > 0}
+            hasClipboard={clipboardClips.length > 0}
+            onChangeToolMode={setToolMode}
+            onSelectClips={setSelectedClipIds}
+            onSeek={(t) => setCurrentTime(t)}
+            onUpdateProject={commitProjectChange}
+            onAddClipToTrack={addClipToTrack}
+            onDropMediaIdRef={dragMediaIdRef}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
+            onCopyClips={handleCopyClips}
+            onPasteClips={handlePasteClips}
+            onGroupToggle={handleGroupToggle}
+            onCreateNestedSequence={handleCreateNestedSequence}
+            onDeleteSelectedClips={handleDeleteSelectedClips}
+            onOpenCommentsDrawer={() => setShowCommentsDrawer(true)}
+          />
+        </div>
+
+        {effectiveAiChatOpen && (
+          <EditingAiChatPanel
+            project={project}
+            currentTime={currentTime}
+            selectedClips={selectedClips}
+            toolMode={toolMode}
+            recentActions={recentActions}
+            isPro={isPro}
+            lowRam={lowRam}
+            onOpenProModal={onOpenProModal}
+            onSeek={(t) => setCurrentTime(t)}
+            onClose={() => setShowAiChat(false)}
+          />
+        )}
+      </div>
 
       {/* Editor Modals & Drawers */}
       <UrlImportModal

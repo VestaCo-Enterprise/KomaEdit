@@ -22,6 +22,11 @@ const PRO_CAPABILITIES = [
       'Inspects your selected video frame at the playhead and recommends matching LUT presets, exposure settings, and overlay treatments.',
   },
   {
+    title: 'Side-by-Side AI Edit Coach',
+    description:
+      'Live editing chat that inspects your timeline pacing, beat alignment, recent edit steps, and playhead frames alongside your workspace (disabled in Eco 4GB mode).',
+  },
+  {
     title: 'One-Click Timeline Application',
     description:
       'Push AI-generated cut markers and LUT grades directly onto your active project tracks without manual setup.',
