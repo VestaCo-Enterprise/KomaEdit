@@ -22,6 +22,7 @@ export interface VideoExportOptions {
   container: 'webm' | 'mp4';
   startTime: number;
   endTime: number;
+  maxVideoDecoders?: number;
 }
 
 function drawVisualClipToCanvas(
@@ -190,6 +191,7 @@ export async function captureFrameSnapshot(
     );
     for (const clip of activeClips) {
       let el: HTMLVideoElement | HTMLImageElement | null = null;
+      let createdVid: HTMLVideoElement | null = null;
       const objUrls: string[] = [];
       try {
         if (!clip.textOverlay) {
@@ -200,7 +202,9 @@ export async function captureFrameSnapshot(
             objUrls.push(url);
             const vid = document.createElement('video');
             vid.muted = true;
+            vid.preload = 'metadata';
             vid.src = url;
+            createdVid = vid;
             await new Promise<void>((resolve) => {
               vid.onloadeddata = () => resolve();
               vid.onerror = () => resolve();
@@ -227,6 +231,15 @@ export async function captureFrameSnapshot(
         }
         drawVisualClipToCanvas(ctx, w, h, clip, el, Math.max(0, currentTime - clip.startTime), currentTime);
       } finally {
+        if (createdVid) {
+          try {
+            createdVid.pause();
+            createdVid.removeAttribute('src');
+            createdVid.load();
+          } catch {
+            // ignore
+          }
+        }
         objUrls.forEach((u) => URL.revokeObjectURL(u));
       }
     }
@@ -292,11 +305,17 @@ export async function exportAudioMixdownWav(project: AmvProject): Promise<Blob> 
   const trackIds = new Set(activeTracks.map((t) => t.id));
   const audioClips = project.clips.filter((c) => trackIds.has(c.trackId));
 
+  const decodedCache = new Map<string, AudioBuffer>();
+
   for (const clip of audioClips) {
-    const blob = await getMediaBlob(clip.mediaId, 'orig');
-    if (!blob) continue;
     try {
-      const decoded = await offline.decodeAudioData(await blob.arrayBuffer());
+      let decoded = decodedCache.get(clip.mediaId);
+      if (!decoded) {
+        const blob = await getMediaBlob(clip.mediaId, 'orig');
+        if (!blob) continue;
+        decoded = await offline.decodeAudioData(await blob.arrayBuffer());
+        decodedCache.set(clip.mediaId, decoded);
+      }
       const src = offline.createBufferSource();
       src.buffer = decoded;
       const cfg = clip.audio || DEFAULT_CLIP_AUDIO;
@@ -321,6 +340,7 @@ export async function exportAudioMixdownWav(project: AmvProject): Promise<Blob> 
     }
   }
 
+  decodedCache.clear();
   const rendered = await offline.startRendering();
   return encodeWavFromAudioBuffer(rendered);
 }
@@ -378,41 +398,95 @@ export async function renderProjectVideo(
     (t) => t.type === 'audio' && !t.muted && (!anyAudioSolo || Boolean(t.solo)),
   );
 
-  // Preload visual elements & object URLs
-  const elementMap = new Map<string, HTMLVideoElement | HTMLImageElement>();
-  const urlsToRevoke: string[] = [];
+  // Bounded LRU pool of visual elements keyed by mediaId so 4GB RAM devices never open 40 decoders at once
+  const maxPoolSize = Math.max(2, options.maxVideoDecoders ?? 4);
+  const mediaPool = new Map<
+    string,
+    { el: HTMLVideoElement | HTMLImageElement; url: string; lastUsed: number }
+  >();
+  let poolTick = 0;
 
-  for (const clip of project.clips) {
-    if (clip.textOverlay) continue;
-    const media = project.mediaManifest.find((m) => m.id === clip.mediaId);
-    if (!media || media.needsRelink) continue;
+  const evictPoolItem = (mediaId: string) => {
+    const entry = mediaPool.get(mediaId);
+    if (!entry) return;
+    if (entry.el instanceof HTMLVideoElement) {
+      try {
+        entry.el.pause();
+        entry.el.removeAttribute('src');
+        entry.el.load();
+      } catch {
+        // ignore
+      }
+    }
+    URL.revokeObjectURL(entry.url);
+    mediaPool.delete(mediaId);
+  };
+
+  const getVisualElement = async (
+    mediaId: string,
+  ): Promise<HTMLVideoElement | HTMLImageElement | null> => {
+    const existing = mediaPool.get(mediaId);
+    if (existing) {
+      existing.lastUsed = ++poolTick;
+      return existing.el;
+    }
+
+    const media = project.mediaManifest.find((m) => m.id === mediaId);
+    if (!media || media.needsRelink) return null;
+
+    if (mediaPool.size >= maxPoolSize) {
+      let oldestKey: string | null = null;
+      let oldestTick = Infinity;
+      for (const [k, v] of mediaPool.entries()) {
+        if (v.lastUsed < oldestTick) {
+          oldestTick = v.lastUsed;
+          oldestKey = k;
+        }
+      }
+      if (oldestKey) evictPoolItem(oldestKey);
+    }
+
     const blob = await getMediaBlob(media.id, 'orig');
-    if (!blob) continue;
+    if (!blob) return null;
     const url = URL.createObjectURL(blob);
-    urlsToRevoke.push(url);
 
     if (media.kind === 'video') {
       const vid = document.createElement('video');
       vid.muted = true;
       vid.playsInline = true;
+      vid.preload = 'metadata';
       vid.src = url;
       await new Promise<void>((res) => {
-        vid.onloadeddata = () => res();
-        vid.onerror = () => res();
+        const t = setTimeout(res, 2500);
+        vid.onloadeddata = () => {
+          clearTimeout(t);
+          res();
+        };
+        vid.onerror = () => {
+          clearTimeout(t);
+          res();
+        };
       });
-      elementMap.set(clip.id, vid);
-    } else if (media.kind === 'image') {
+      mediaPool.set(mediaId, { el: vid, url, lastUsed: ++poolTick });
+      return vid;
+    }
+
+    if (media.kind === 'image') {
       const img = new Image();
       img.src = url;
       await new Promise<void>((res) => {
         img.onload = () => res();
         img.onerror = () => res();
       });
-      elementMap.set(clip.id, img);
+      mediaPool.set(mediaId, { el: img, url, lastUsed: ++poolTick });
+      return img;
     }
-  }
 
-  // Setup Web Audio mix into MediaStreamDestination
+    URL.revokeObjectURL(url);
+    return null;
+  };
+
+  // Setup Web Audio mix into MediaStreamDestination (deduplicate AudioBuffers by mediaId)
   const AudioCtx =
     window.AudioContext ||
     (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -422,16 +496,21 @@ export async function renderProjectVideo(
   const audioClips = project.clips.filter((c) => audioTrackIds.has(c.trackId));
 
   const scheduledSources: AudioBufferSourceNode[] = [];
+  const decodedAudioCache = new Map<string, AudioBuffer>();
   const renderStartCtxTime = audioCtx.currentTime + 0.05;
 
   for (const aClip of audioClips) {
     if (aClip.startTime + aClip.duration < options.startTime || aClip.startTime > options.endTime) {
       continue;
     }
-    const blob = await getMediaBlob(aClip.mediaId, 'orig');
-    if (!blob) continue;
     try {
-      const decoded = await audioCtx.decodeAudioData(await blob.arrayBuffer());
+      let decoded = decodedAudioCache.get(aClip.mediaId);
+      if (!decoded) {
+        const blob = await getMediaBlob(aClip.mediaId, 'orig');
+        if (!blob) continue;
+        decoded = await audioCtx.decodeAudioData(await blob.arrayBuffer());
+        decodedAudioCache.set(aClip.mediaId, decoded);
+      }
       const src = audioCtx.createBufferSource();
       src.buffer = decoded;
       const cfg = aClip.audio || DEFAULT_CLIP_AUDIO;
@@ -439,10 +518,19 @@ export async function renderProjectVideo(
       const baseGain = Math.pow(10, (cfg.gainDb || 0) / 20);
       const startDelay = Math.max(0, aClip.startTime - options.startTime);
       const offsetIntoClip = Math.max(0, options.startTime - aClip.startTime);
-      const playDur = Math.max(0.05, Math.min(aClip.duration - offsetIntoClip, options.endTime - Math.max(options.startTime, aClip.startTime)));
+      const playDur = Math.max(
+        0.05,
+        Math.min(
+          aClip.duration - offsetIntoClip,
+          options.endTime - Math.max(options.startTime, aClip.startTime),
+        ),
+      );
 
       const when = renderStartCtxTime + startDelay;
-      gain.gain.setValueAtTime(baseGain * computeFadeGain(offsetIntoClip, aClip.duration, cfg), when);
+      gain.gain.setValueAtTime(
+        baseGain * computeFadeGain(offsetIntoClip, aClip.duration, cfg),
+        when,
+      );
       if (cfg.fadeOutSec > 0) {
         const endWhen = when + playDur;
         gain.gain.linearRampToValueAtTime(0.001, endWhen);
@@ -457,6 +545,7 @@ export async function renderProjectVideo(
       // ignore undecodable audio
     }
   }
+  decodedAudioCache.clear();
 
   const stream = canvas.captureStream(options.fps);
   dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
@@ -510,16 +599,28 @@ export async function renderProjectVideo(
           (c) => c.trackId === track.id && curTime >= c.startTime && curTime < c.startTime + c.duration,
         );
         for (const clip of activeClips) {
-          const el = elementMap.get(clip.id) || null;
+          const el = clip.textOverlay ? null : await getVisualElement(clip.mediaId);
           if (el instanceof HTMLVideoElement) {
             const media = project.mediaManifest.find((m) => m.id === clip.mediaId);
             const localT = Math.max(0, curTime - clip.startTime);
-            const { sourceTime } = computeEffectiveSourceTime(clip, localT, media?.durationSec || clip.duration);
+            const { sourceTime } = computeEffectiveSourceTime(
+              clip,
+              localT,
+              media?.durationSec || clip.duration,
+            );
             if (Math.abs(el.currentTime - sourceTime) > 0.12) {
               el.currentTime = Math.max(0, Math.min(el.duration || sourceTime, sourceTime));
             }
           }
-          drawVisualClipToCanvas(ctx, options.width, options.height, clip, el, Math.max(0, curTime - clip.startTime), curTime);
+          drawVisualClipToCanvas(
+            ctx,
+            options.width,
+            options.height,
+            clip,
+            el,
+            Math.max(0, curTime - clip.startTime),
+            curTime,
+          );
         }
       }
 
@@ -543,7 +644,10 @@ export async function renderProjectVideo(
         // ignore
       }
     });
+    stream.getTracks().forEach((t) => t.stop());
+    for (const mediaId of Array.from(mediaPool.keys())) {
+      evictPoolItem(mediaId);
+    }
     await audioCtx.close().catch(() => {});
-    urlsToRevoke.forEach((u) => URL.revokeObjectURL(u));
   }
 }

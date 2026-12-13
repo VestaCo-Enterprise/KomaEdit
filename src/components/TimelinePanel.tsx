@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   ChevronDown,
@@ -58,7 +58,7 @@ interface TimelinePanelProps {
 
 const TRACK_COLORS = ['#2563EB', '#0284C7', '#059669', '#D97706', '#4F46E5', '#52525B'];
 
-export function TimelinePanel({
+export const TimelinePanel = memo(function TimelinePanel({
   project,
   currentTime,
   isPlaying,
@@ -478,6 +478,30 @@ export function TimelinePanel({
   };
 
   const tickIntervalSec = pixelsPerSec >= 80 ? 1 : pixelsPerSec >= 30 ? 2 : 5;
+
+  const visibleStartSec = Math.max(0, scrollLeft / pixelsPerSec - 2);
+  const visibleEndSec = Math.min(
+    project.settings.durationSec,
+    (scrollLeft + viewportWidth) / pixelsPerSec + 2,
+  );
+
+  const visibleTicks = useMemo(() => {
+    const startTick = Math.max(0, Math.floor(visibleStartSec / tickIntervalSec) * tickIntervalSec);
+    const endTick = Math.min(
+      project.settings.durationSec,
+      Math.ceil(visibleEndSec / tickIntervalSec) * tickIntervalSec,
+    );
+    const ticks: number[] = [];
+    for (let s = startTick; s <= endTick + 0.0001; s += tickIntervalSec) {
+      ticks.push(Math.min(project.settings.durationSec, Math.round(s)));
+    }
+    return Array.from(new Set(ticks));
+  }, [project.settings.durationSec, tickIntervalSec, visibleEndSec, visibleStartSec]);
+
+  const visibleBeatGrid = useMemo(() => {
+    if (!project.beatGridVisible || beatGrid.length === 0) return [];
+    return beatGrid.filter((pt) => pt.time >= visibleStartSec && pt.time <= visibleEndSec);
+  }, [beatGrid, project.beatGridVisible, visibleEndSec, visibleStartSec]);
 
   return (
     <section className="h-[295px] shrink-0 mx-3 mb-3 bg-white dark:bg-[#121317] border border-zinc-200 dark:border-white/[0.08] rounded-xl flex flex-col overflow-hidden">
@@ -998,10 +1022,7 @@ export function TimelinePanel({
                   />
                 )}
 
-              {Array.from(
-                { length: Math.ceil(project.settings.durationSec / tickIntervalSec) + 1 },
-                (_, i) => i * tickIntervalSec,
-              ).map((sec) => (
+              {visibleTicks.map((sec) => (
                 <div
                   key={sec}
                   style={{ left: `${sec * pixelsPerSec}px` }}
@@ -1012,7 +1033,7 @@ export function TimelinePanel({
               ))}
 
               {project.beatGridVisible &&
-                beatGrid.map((pt) => (
+                visibleBeatGrid.map((pt) => (
                   <div
                     key={`bar-${pt.beatIndex}`}
                     style={{ left: `${pt.time * pixelsPerSec}px` }}
@@ -1062,7 +1083,7 @@ export function TimelinePanel({
 
             {/* Vertical Beat Grid Lines across Lanes */}
             {project.beatGridVisible &&
-              beatGrid.map((pt) => (
+              visibleBeatGrid.map((pt) => (
                 <div
                   key={`bg-${pt.beatIndex}`}
                   style={{ left: `${pt.time * pixelsPerSec}px` }}
@@ -1075,7 +1096,12 @@ export function TimelinePanel({
             {/* Track Lanes */}
             <div className="divide-y divide-zinc-200 dark:divide-white/[0.06]">
               {project.tracks.map((track) => {
-                const trackClips = project.clips.filter((c) => c.trackId === track.id);
+                const trackClips = project.clips.filter(
+                  (c) =>
+                    c.trackId === track.id &&
+                    (selectedClipIds.has(c.id) ||
+                      (c.startTime + c.duration >= visibleStartSec && c.startTime <= visibleEndSec)),
+                );
                 const rowH = track.heightPx || trackHeightDefault;
 
                 return (
@@ -1298,4 +1324,4 @@ export function TimelinePanel({
       </div>
     </section>
   );
-}
+});

@@ -212,6 +212,13 @@ export async function getSequenceBlobs(mediaId: string): Promise<Blob[]> {
   });
 }
 
+export async function getSequenceFrameBlob(mediaId: string, index: number): Promise<Blob | null> {
+  const rec = await runTx<StoredBlobRecord | undefined>(STORE_BLOBS, 'readonly', (s) =>
+    s.get(`seq:${mediaId}:${index}`),
+  );
+  return rec ? rec.blob : null;
+}
+
 export async function hasLocalMediaData(mediaId: string): Promise<boolean> {
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
@@ -248,32 +255,87 @@ export async function deleteMediaBlobs(mediaId: string): Promise<void> {
 }
 
 export async function computeStorageBreakdown(): Promise<StorageBreakdown> {
-  const [projects, versions, blobs] = await Promise.all([
-    runTx<AmvProject[]>(STORE_PROJECTS, 'readonly', (s) => s.getAll()),
-    runTx<ProjectVersion[]>(STORE_VERSIONS, 'readonly', (s) => s.getAll()),
-    runTx<StoredBlobRecord[]>(STORE_BLOBS, 'readonly', (s) => s.getAll()),
-  ]);
+  const db = await openDatabase();
 
-  const projectsBytes = new Blob([JSON.stringify(projects)]).size;
-  const versionsBytes = new Blob([JSON.stringify(versions)]).size;
+  const stats = await new Promise<{
+    projectsBytes: number;
+    versionsBytes: number;
+    originalMediaBytes: number;
+    proxyMediaBytes: number;
+    projectCount: number;
+    versionCount: number;
+    mediaCount: number;
+    proxyCount: number;
+  }>((resolve, reject) => {
+    const tx = db.transaction([STORE_PROJECTS, STORE_VERSIONS, STORE_BLOBS], 'readonly');
 
-  let originalMediaBytes = 0;
-  let proxyMediaBytes = 0;
-  const mediaIds = new Set<string>();
-  let proxyCount = 0;
+    let projectsBytes = 0;
+    let projectCount = 0;
+    let versionsBytes = 0;
+    let versionCount = 0;
+    let originalMediaBytes = 0;
+    let proxyMediaBytes = 0;
+    let proxyCount = 0;
+    const mediaIds = new Set<string>();
 
-  for (const rec of blobs) {
-    if (rec.role === 'proxy') {
-      proxyMediaBytes += rec.sizeBytes;
-      proxyCount += 1;
-    } else {
-      originalMediaBytes += rec.sizeBytes;
-      mediaIds.add(rec.mediaId);
-    }
-  }
+    const projCursorReq = tx.objectStore(STORE_PROJECTS).openCursor();
+    projCursorReq.onsuccess = () => {
+      const cursor = projCursorReq.result;
+      if (cursor) {
+        projectCount += 1;
+        projectsBytes += JSON.stringify(cursor.value).length;
+        cursor.continue();
+      }
+    };
+
+    const verCursorReq = tx.objectStore(STORE_VERSIONS).openCursor();
+    verCursorReq.onsuccess = () => {
+      const cursor = verCursorReq.result;
+      if (cursor) {
+        versionCount += 1;
+        versionsBytes += JSON.stringify(cursor.value).length;
+        cursor.continue();
+      }
+    };
+
+    const blobCursorReq = tx.objectStore(STORE_BLOBS).openCursor();
+    blobCursorReq.onsuccess = () => {
+      const cursor = blobCursorReq.result;
+      if (cursor) {
+        const rec = cursor.value as StoredBlobRecord;
+        if (rec.role === 'proxy') {
+          proxyMediaBytes += rec.sizeBytes || 0;
+          proxyCount += 1;
+        } else {
+          originalMediaBytes += rec.sizeBytes || 0;
+          mediaIds.add(rec.mediaId);
+        }
+        cursor.continue();
+      }
+    };
+
+    tx.oncomplete = () => {
+      db.close();
+      resolve({
+        projectsBytes,
+        versionsBytes,
+        originalMediaBytes,
+        proxyMediaBytes,
+        projectCount,
+        versionCount,
+        mediaCount: mediaIds.size,
+        proxyCount,
+      });
+    };
+    tx.onerror = () => {
+      db.close();
+      reject(tx.error || new Error('Failed to compute storage breakdown'));
+    };
+  });
 
   let quotaBytes = 1024 * 1024 * 1024; // 1 GB fallback estimate
-  let usageBytes = projectsBytes + versionsBytes + originalMediaBytes + proxyMediaBytes;
+  let usageBytes =
+    stats.projectsBytes + stats.versionsBytes + stats.originalMediaBytes + stats.proxyMediaBytes;
 
   if (typeof navigator !== 'undefined' && navigator.storage?.estimate) {
     try {
@@ -288,14 +350,7 @@ export async function computeStorageBreakdown(): Promise<StorageBreakdown> {
   return {
     quotaBytes,
     usageBytes,
-    projectsBytes,
-    versionsBytes,
-    originalMediaBytes,
-    proxyMediaBytes,
-    projectCount: projects.length,
-    versionCount: versions.length,
-    mediaCount: mediaIds.size,
-    proxyCount,
+    ...stats,
   };
 }
 
@@ -306,14 +361,16 @@ export async function purgeAllProxyBlobs(): Promise<number> {
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE_BLOBS, 'readwrite');
     const store = tx.objectStore(STORE_BLOBS);
-    const req = store.getAll();
+    const req = store.openCursor();
     req.onsuccess = () => {
-      const records = req.result as StoredBlobRecord[];
-      for (const rec of records) {
+      const cursor = req.result;
+      if (cursor) {
+        const rec = cursor.value as StoredBlobRecord;
         if (rec.role === 'proxy') {
-          store.delete(rec.key);
           clearedMediaIds.push(rec.mediaId);
+          cursor.delete();
         }
+        cursor.continue();
       }
     };
     tx.oncomplete = () => {
@@ -377,14 +434,16 @@ export async function purgeOrphanMediaBlobs(): Promise<number> {
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE_BLOBS, 'readwrite');
     const store = tx.objectStore(STORE_BLOBS);
-    const req = store.getAll();
+    const req = store.openCursor();
     req.onsuccess = () => {
-      const records = req.result as StoredBlobRecord[];
-      for (const rec of records) {
+      const cursor = req.result;
+      if (cursor) {
+        const rec = cursor.value as StoredBlobRecord;
         if (!activeMediaIds.has(rec.mediaId)) {
-          store.delete(rec.key);
+          cursor.delete();
           deleted += 1;
         }
+        cursor.continue();
       }
     };
     tx.oncomplete = () => {

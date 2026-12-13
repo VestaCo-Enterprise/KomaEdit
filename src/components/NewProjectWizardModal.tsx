@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, Cloud, Film, HardDrive, X } from 'lucide-react';
+import { getStoredLowRamPreference } from '../lib/performance';
 import {
   createProjectFromTemplate,
   FPS_PRESETS,
@@ -8,6 +9,25 @@ import {
 } from '../lib/templates';
 import type { AmvProject, TemplatePreset } from '../types/amv';
 import { TemplateWireframe } from './TemplateWireframe';
+
+function capSettingsForLowRam(
+  settings: { width: number; height: number; fps: number },
+  lowRam: boolean,
+): { width: number; height: number; fps: number } {
+  if (!lowRam) return settings;
+  const { width, height, fps } = settings;
+  const maxLongEdge = 1280;
+  const maxShortEdge = 720;
+  const longEdge = Math.max(width, height);
+  const shortEdge = Math.min(width, height);
+  const scale = Math.min(1, maxLongEdge / longEdge, maxShortEdge / shortEdge);
+  const even = (n: number) => Math.max(128, Math.round((n * scale) / 2) * 2);
+  return {
+    width: scale < 1 ? even(width) : width,
+    height: scale < 1 ? even(height) : height,
+    fps: Math.min(30, fps),
+  };
+}
 
 interface NewProjectWizardModalProps {
   isOpen: boolean;
@@ -26,25 +46,28 @@ export function NewProjectWizardModal({
   onClose,
   onCreate,
 }: NewProjectWizardModalProps) {
+  const lowRamMode = getStoredLowRamPreference();
   const defaultTemplate =
     TEMPLATE_PRESETS.find((t) => t.id === initialTemplateId) || TEMPLATE_PRESETS[0];
+  const initialCapped = capSettingsForLowRam(defaultTemplate.settings, lowRamMode);
 
   const [selectedTemplate, setSelectedTemplate] = useState<TemplatePreset>(defaultTemplate);
   const [name, setName] = useState<string>(`${defaultTemplate.name} Edit`);
-  const [width, setWidth] = useState<number>(defaultTemplate.settings.width);
-  const [height, setHeight] = useState<number>(defaultTemplate.settings.height);
-  const [fps, setFps] = useState<number>(defaultTemplate.settings.fps);
+  const [width, setWidth] = useState<number>(initialCapped.width);
+  const [height, setHeight] = useState<number>(initialCapped.height);
+  const [fps, setFps] = useState<number>(initialCapped.fps);
   const [durationSec, setDurationSec] = useState<number>(defaultTemplate.settings.durationSec);
   const [cloudSynced, setCloudSynced] = useState<boolean>(isSignedIn);
 
   if (!isOpen) return null;
 
   const handleSelectTemplate = (tpl: TemplatePreset) => {
+    const capped = capSettingsForLowRam(tpl.settings, lowRamMode);
     setSelectedTemplate(tpl);
     setName(`${tpl.name} Edit`);
-    setWidth(tpl.settings.width);
-    setHeight(tpl.settings.height);
-    setFps(tpl.settings.fps);
+    setWidth(capped.width);
+    setHeight(capped.height);
+    setFps(capped.fps);
     setDurationSec(tpl.settings.durationSec);
   };
 
@@ -149,9 +172,16 @@ export function NewProjectWizardModal({
 
           {/* Right: Project settings */}
           <div className="lg:col-span-5 p-6 space-y-4 bg-zinc-50/70 dark:bg-[#0E1014]">
-            <h3 className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-              2. Configure Sequence
-            </h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                2. Configure Sequence
+              </h3>
+              {lowRamMode && (
+                <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-300">
+                  4GB Eco defaults (720p/30fps)
+                </span>
+              )}
+            </div>
 
             <div className="space-y-1.5">
               <label htmlFor="proj-name" className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">

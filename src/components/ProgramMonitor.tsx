@@ -24,7 +24,7 @@ import {
   computeEffectsFilterCss,
   DEFAULT_CLIP_EFFECTS,
 } from '../lib/fxColorEngine';
-import { getMediaBlob, getSequenceBlobs } from '../lib/storage';
+import { getMediaBlob, getSequenceFrameBlob } from '../lib/storage';
 import {
   computeEffectiveSourceTime,
   computeMaskClipPath,
@@ -47,6 +47,7 @@ interface ProgramMonitorProps {
   isPlaying: boolean;
   playbackRate: number;
   useProxies: boolean;
+  lowRam?: boolean;
   onTogglePlay: () => void;
   onSeek: (time: number) => void;
   onToggleProxies: () => void;
@@ -75,6 +76,7 @@ function renderEffectOverlays(
   fx: ClipEffects,
   currentTime: number,
   colorGrade?: Clip['colorGrade'],
+  simplifyEffects = false,
 ) {
   const mix = (fx.effectMix ?? 100) / 100;
   const lut = colorGrade ? COLOR_LUT_DEFINITIONS[colorGrade.lutPreset || 'none'] : null;
@@ -139,8 +141,9 @@ function renderEffectOverlays(
           style={{ opacity: (fx.speedLines / 100) * mix * 0.75 }}
           className="absolute inset-0 w-full h-full pointer-events-none"
         >
-          {Array.from({ length: 24 }, (_, idx) => {
-            const angle = ((idx / 24) * Math.PI * 2) + (Math.floor(currentTime * 12) % 3) * 0.08;
+          {Array.from({ length: simplifyEffects ? 12 : 24 }, (_, idx) => {
+            const count = simplifyEffects ? 12 : 24;
+            const angle = ((idx / count) * Math.PI * 2) + (Math.floor(currentTime * 12) % 3) * 0.08;
             const x1 = 100 + Math.cos(angle) * 52;
             const y1 = 56 + Math.sin(angle) * 32;
             const x2 = 100 + Math.cos(angle) * 120;
@@ -233,7 +236,7 @@ function renderEffectOverlays(
           style={{ opacity: mix }}
           className="absolute inset-0 pointer-events-none overflow-hidden"
         >
-          {Array.from({ length: 14 }, (_, i) => {
+          {Array.from({ length: simplifyEffects ? 6 : 14 }, (_, i) => {
             const xPct = (i * 7.3 + Math.sin(currentTime * 1.4 + i) * 6 + currentTime * 4) % 100;
             const yRaw =
               fx.particles === 'embers'
@@ -492,6 +495,7 @@ interface VisualLayerProps {
   isPlaying: boolean;
   playbackRate: number;
   useProxies: boolean;
+  lowRam?: boolean;
   beatGrid: BeatGridPoint[];
   currentTime: number;
   meterLevel: number;
@@ -507,24 +511,26 @@ function VisualLayer({
   isPlaying,
   playbackRate,
   useProxies,
+  lowRam = false,
   beatGrid,
   currentTime,
   meterLevel,
   zIndex,
 }: VisualLayerProps) {
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
-  const [seqUrls, setSeqUrls] = useState<string[]>([]);
+  const [seqFrameUrl, setSeqFrameUrl] = useState<string | null>(null);
   const [decodeWarning, setDecodeWarning] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const keyCanvasRef = useRef<HTMLCanvasElement>(null);
+  const seqCacheRef = useRef<Map<number, string>>(new Map());
 
   const tr = clip.transform || DEFAULT_CLIP_TRANSFORM;
   const fx = clip.effects || DEFAULT_CLIP_EFFECTS;
   const kf = clip.keyframes;
 
-  // Load media blob if not a pure text/overlay clip
+  // Load media blob if not a pure text/overlay clip or image-sequence
   useEffect(() => {
     if (clip.textOverlay) return;
     let cancelled = false;
@@ -532,26 +538,11 @@ function VisualLayer({
 
     async function load() {
       setDecodeWarning(null);
-      if (!media || media.needsRelink) {
-        setObjectUrl(null);
-        setSeqUrls([]);
-        return;
-      }
-
-      if (media.kind === 'image-sequence') {
-        const blobs = await getSequenceBlobs(media.id);
-        if (cancelled) return;
-        const urls = blobs.map((b) => {
-          const u = URL.createObjectURL(b);
-          toRevoke.push(u);
-          return u;
-        });
-        setSeqUrls(urls);
+      if (!media || media.needsRelink || media.kind === 'image-sequence') {
         setObjectUrl(null);
         return;
       }
 
-      setSeqUrls([]);
       let blob: Blob | null = null;
       if (useProxies && media.proxyStatus === 'ready') {
         blob = await getMediaBlob(media.id, 'proxy');
@@ -570,8 +561,18 @@ function VisualLayer({
     }
 
     load();
+    const vidEl = videoRef.current;
     return () => {
       cancelled = true;
+      if (vidEl) {
+        try {
+          vidEl.pause();
+          vidEl.removeAttribute('src');
+          vidEl.load();
+        } catch {
+          // ignore cleanup
+        }
+      }
       toRevoke.forEach((u) => URL.revokeObjectURL(u));
     };
   }, [clip.textOverlay, media?.id, media?.kind, media?.needsRelink, media?.proxyStatus, useProxies]);
@@ -581,6 +582,63 @@ function VisualLayer({
     localOffset,
     media?.durationSec || sourceClip.duration,
   );
+
+  // Stream image-sequence frames with a bounded LRU window (never allocate all 300+ Blob URLs at once)
+  const seqCount = media?.sequenceCount || 0;
+  const seqFps = media?.sequenceFps || 24;
+  const targetSeqIdx =
+    media?.kind === 'image-sequence' && seqCount > 0
+      ? Math.floor(sourceTime * seqFps) % seqCount
+      : -1;
+
+  useEffect(() => {
+    const cache = seqCacheRef.current;
+    return () => {
+      for (const url of cache.values()) {
+        URL.revokeObjectURL(url);
+      }
+      cache.clear();
+    };
+  }, [media?.id]);
+
+  useEffect(() => {
+    if (media?.kind !== 'image-sequence' || !media?.id || targetSeqIdx < 0) {
+      setSeqFrameUrl(null);
+      return;
+    }
+
+    const cache = seqCacheRef.current;
+    const cached = cache.get(targetSeqIdx);
+    if (cached) {
+      // Refresh LRU position
+      cache.delete(targetSeqIdx);
+      cache.set(targetSeqIdx, cached);
+      setSeqFrameUrl(cached);
+      return;
+    }
+
+    let cancelled = false;
+    const maxCache = lowRam ? 4 : 8;
+
+    getSequenceFrameBlob(media.id, targetSeqIdx).then((blob) => {
+      if (cancelled || !blob) return;
+      if (cache.size >= maxCache) {
+        const oldestKey = cache.keys().next().value;
+        if (oldestKey !== undefined) {
+          const oldUrl = cache.get(oldestKey);
+          if (oldUrl) URL.revokeObjectURL(oldUrl);
+          cache.delete(oldestKey);
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      cache.set(targetSeqIdx, url);
+      setSeqFrameUrl(url);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [media?.id, media?.kind, targetSeqIdx, lowRam]);
 
   // Sync video playback with speed, reverse, and freeze frame
   useEffect(() => {
@@ -599,11 +657,13 @@ function VisualLayer({
     }
   }, [clip.textOverlay, sourceTime, isPlaying, playbackRate, instantSpeed, tr.reversed, tr.freezeFrame, media?.kind, objectUrl]);
 
-  // Real-time Chroma Key / Luma Key canvas processor
+  // Real-time Chroma Key / Luma Key canvas processor (throttled & decoupled from currentTime)
   const keyingActive = !clip.textOverlay && Boolean(tr.chromaKeyEnabled || tr.lumaKeyEnabled);
   useEffect(() => {
     if (!keyingActive) return;
     let raf = 0;
+    let lastDraw = 0;
+    const minIntervalMs = lowRam ? 66 : 33; // 15fps in 4GB Eco mode, 30fps standard
     const canvas = keyCanvasRef.current;
     const ctx = canvas?.getContext('2d', { willReadFrequently: true });
     if (!canvas || !ctx) return;
@@ -612,38 +672,41 @@ function VisualLayer({
     const tol = tr.chromaKeyTolerance ?? 42;
     const lumaCutoff = tr.lumaKeyThreshold ?? 24;
 
-    const renderKeyFrame = () => {
-      const sourceEl: HTMLVideoElement | HTMLImageElement | null =
-        media?.kind === 'video' ? videoRef.current : imgRef.current;
-      if (sourceEl) {
-        const ready =
-          sourceEl instanceof HTMLVideoElement
-            ? sourceEl.readyState >= 2
-            : sourceEl.complete && sourceEl.naturalWidth > 0;
-        if (ready) {
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(sourceEl, 0, 0, canvas.width, canvas.height);
-          const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const data = frame.data;
-          for (let i = 0; i < data.length; i += 4) {
-            const r = data[i];
-            const g = data[i + 1];
-            const b = data[i + 2];
-            if (tr.chromaKeyEnabled) {
-              const dist = Math.sqrt((r - kr) ** 2 + (g - kg) ** 2 + (b - kb) ** 2);
-              if (dist < tol) {
-                data[i + 3] = 0;
-                continue;
+    const renderKeyFrame = (now = 0) => {
+      if (now === 0 || now - lastDraw >= minIntervalMs) {
+        lastDraw = now;
+        const sourceEl: HTMLVideoElement | HTMLImageElement | null =
+          media?.kind === 'video' ? videoRef.current : imgRef.current;
+        if (sourceEl) {
+          const ready =
+            sourceEl instanceof HTMLVideoElement
+              ? sourceEl.readyState >= 2
+              : sourceEl.complete && sourceEl.naturalWidth > 0;
+          if (ready) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(sourceEl, 0, 0, canvas.width, canvas.height);
+            const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = frame.data;
+            for (let i = 0; i < data.length; i += 4) {
+              const r = data[i];
+              const g = data[i + 1];
+              const b = data[i + 2];
+              if (tr.chromaKeyEnabled) {
+                const dist = Math.sqrt((r - kr) ** 2 + (g - kg) ** 2 + (b - kb) ** 2);
+                if (dist < tol) {
+                  data[i + 3] = 0;
+                  continue;
+                }
+              }
+              if (tr.lumaKeyEnabled) {
+                const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                if (luma < lumaCutoff) {
+                  data[i + 3] = 0;
+                }
               }
             }
-            if (tr.lumaKeyEnabled) {
-              const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-              if (luma < lumaCutoff) {
-                data[i + 3] = 0;
-              }
-            }
+            ctx.putImageData(frame, 0, 0);
           }
-          ctx.putImageData(frame, 0, 0);
         }
       }
       if (isPlaying || media?.kind === 'video') {
@@ -651,7 +714,7 @@ function VisualLayer({
       }
     };
 
-    renderKeyFrame();
+    renderKeyFrame(0);
     return () => {
       if (raf) cancelAnimationFrame(raf);
     };
@@ -665,7 +728,7 @@ function VisualLayer({
     media?.kind,
     objectUrl,
     isPlaying,
-    currentTime,
+    lowRam,
   ]);
 
   if (clip.textOverlay) {
@@ -760,15 +823,13 @@ function VisualLayer({
   if ((tr.denoise || 0) > 0) filterParts.push(`blur(${((tr.denoise || 0) * 0.012).toFixed(2)}px)`);
   if (tr.frameInterpMode === 'optical-flow' && isPlaying) filterParts.push('saturate(1.04)');
 
-  let currentSeqFrameUrl: string | null = null;
-  if (media?.kind === 'image-sequence' && seqUrls.length > 0) {
-    const seqFps = media.sequenceFps || 24;
-    const idx = Math.floor(sourceTime * seqFps) % seqUrls.length;
-    currentSeqFrameUrl = seqUrls[idx];
-  }
+  const currentSeqFrameUrl = media?.kind === 'image-sequence' ? seqFrameUrl : null;
 
   const objectFitClass =
     tr.fitMode === 'cover' ? 'object-cover' : tr.fitMode === 'fill' ? 'object-fill' : 'object-contain';
+
+  const keyCanvasW = lowRam ? 240 : 480;
+  const keyCanvasH = lowRam ? 135 : 270;
 
   if (tr.isAdjustmentLayer) {
     return (
@@ -780,11 +841,11 @@ function VisualLayer({
           clipPath,
           transform: `translate(${x}%, ${y}%) scale(${scaleX}, ${scaleY}) rotate(${rotation}deg)`,
           transformOrigin: `${tr.anchorX}% ${tr.anchorY}%`,
-          backdropFilter: filterParts.join(' ') || undefined,
+          backdropFilter: lowRam && isPlaying ? undefined : filterParts.join(' ') || undefined,
         }}
         className="absolute inset-0 pointer-events-none"
       >
-        {renderEffectOverlays(fx, currentTime, clip.colorGrade)}
+        {renderEffectOverlays(fx, currentTime, clip.colorGrade, lowRam)}
       </div>
     );
   }
@@ -814,6 +875,7 @@ function VisualLayer({
             src={objectUrl}
             muted
             playsInline
+            preload="metadata"
             onError={() =>
               setDecodeWarning(
                 `${media.format} codec unsupported natively. Generate a Proxy or re-encode to MP4/WebM.`,
@@ -824,8 +886,8 @@ function VisualLayer({
           {keyingActive && (
             <canvas
               ref={keyCanvasRef}
-              width={480}
-              height={270}
+              width={keyCanvasW}
+              height={keyCanvasH}
               className={`absolute inset-0 w-full h-full ${objectFitClass}`}
             />
           )}
@@ -850,15 +912,15 @@ function VisualLayer({
           {keyingActive && (
             <canvas
               ref={keyCanvasRef}
-              width={480}
-              height={270}
+              width={keyCanvasW}
+              height={keyCanvasH}
               className={`absolute inset-0 w-full h-full ${objectFitClass}`}
             />
           )}
         </>
       ) : null}
 
-      {renderEffectOverlays(fx, currentTime, clip.colorGrade)}
+      {renderEffectOverlays(fx, currentTime, clip.colorGrade, lowRam)}
 
       {transitionFlash > 0 && (
         <div
@@ -892,6 +954,7 @@ function AudioLayerPlayer({
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const dspNodesRef = useRef<{
+    source: MediaElementAudioSourceNode;
     gain: GainNode;
     lowEq: BiquadFilterNode;
     midEq: BiquadFilterNode;
@@ -917,8 +980,18 @@ function AudioLayerPlayer({
       setAudioUrl(objUrl);
     }
     loadAudio();
+    const audEl = audioRef.current;
     return () => {
       cancelled = true;
+      if (audEl) {
+        try {
+          audEl.pause();
+          audEl.removeAttribute('src');
+          audEl.load();
+        } catch {
+          // ignore
+        }
+      }
       if (objUrl) URL.revokeObjectURL(objUrl);
     };
   }, [media?.id, media?.needsRelink]);
@@ -962,10 +1035,29 @@ function AudioLayerPlayer({
         .connect(panner)
         .connect(ctx.destination);
 
-      dspNodesRef.current = { gain, lowEq, midEq, highEq, noiseFilter, compressor, panner };
+      dspNodesRef.current = { source, gain, lowEq, midEq, highEq, noiseFilter, compressor, panner };
     } catch {
       // Fallback to native audio
     }
+
+    return () => {
+      const nodes = dspNodesRef.current;
+      if (nodes) {
+        try {
+          nodes.source.disconnect();
+          nodes.gain.disconnect();
+          nodes.lowEq.disconnect();
+          nodes.midEq.disconnect();
+          nodes.highEq.disconnect();
+          nodes.noiseFilter.disconnect();
+          nodes.compressor.disconnect();
+          nodes.panner.disconnect();
+        } catch {
+          // ignore
+        }
+        dspNodesRef.current = null;
+      }
+    };
   }, [audioUrl, sharedAudioCtxRef]);
 
   useEffect(() => {
@@ -1036,6 +1128,7 @@ export function ProgramMonitor({
   isPlaying,
   playbackRate,
   useProxies,
+  lowRam = false,
   onTogglePlay,
   onSeek,
   onToggleProxies,
@@ -1046,6 +1139,15 @@ export function ProgramMonitor({
 
   const stageContainerRef = useRef<HTMLDivElement>(null);
   const sharedAudioCtxRef = useRef<AudioContext | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (sharedAudioCtxRef.current) {
+        sharedAudioCtxRef.current.close().catch(() => {});
+        sharedAudioCtxRef.current = null;
+      }
+    };
+  }, []);
 
   const anyVideoSolo = project.tracks.some((t) => t.type !== 'audio' && t.solo);
   const anyAudioSolo = project.tracks.some((t) => t.type === 'audio' && t.solo);
@@ -1327,6 +1429,7 @@ export function ProgramMonitor({
                   isPlaying={isPlaying}
                   playbackRate={playbackRate}
                   useProxies={useProxies}
+                  lowRam={lowRam}
                   beatGrid={beatGrid}
                   currentTime={currentTime}
                   meterLevel={meterLevel}

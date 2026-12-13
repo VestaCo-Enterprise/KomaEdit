@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Cloud,
+  Cpu,
   Download,
   Film,
   HardDrive,
@@ -24,6 +25,7 @@ import { BeatAudioPanel } from './BeatAudioPanel';
 import { EffectsColorPanel } from './EffectsColorPanel';
 import { ExportModal } from './ExportModal';
 import { generateVideoProxy, processImportedFiles } from '../lib/mediaProcessor';
+import { useLowRamMode } from '../lib/performance';
 import { loadShortcuts } from '../lib/shortcuts';
 import { generateId } from '../lib/templates';
 import type {
@@ -87,7 +89,9 @@ export function StudioWorkspace({
   const [clipboardClips, setClipboardClips] = useState<Clip[]>([]);
   const [shortcuts, setShortcuts] = useState<KeyboardShortcutMap>(() => loadShortcuts());
 
-  // 50-step Undo/Redo stack
+  const { lowRam, toggleLowRam, profile } = useLowRamMode();
+
+  // Bounded Undo/Redo stack (15 steps in 4 GB Eco Mode, 30 standard)
   const [undoStack, setUndoStack] = useState<AmvProject[]>([]);
   const [redoStack, setRedoStack] = useState<AmvProject[]>([]);
 
@@ -115,67 +119,84 @@ export function StudioWorkspace({
   const commitProjectChange = useCallback(
     (updated: AmvProject, recordUndo = true) => {
       if (recordUndo) {
-        setUndoStack((prev) => [...prev.slice(-49), project]);
+        setUndoStack((prev) => [...prev.slice(-(profile.maxUndoSteps - 1)), project]);
         setRedoStack([]);
       }
       onUpdateProject({ ...updated, updatedAtMs: Date.now() });
     },
-    [onUpdateProject, project],
+    [onUpdateProject, profile.maxUndoSteps, project],
   );
 
   const handleUndo = useCallback(() => {
     if (undoStack.length === 0) return;
     const prev = undoStack[undoStack.length - 1];
     setUndoStack((s) => s.slice(0, -1));
-    setRedoStack((r) => [...r, project]);
+    setRedoStack((r) => [...r.slice(-(profile.maxUndoSteps - 1)), project]);
     onUpdateProject({ ...prev, updatedAtMs: Date.now() });
-  }, [onUpdateProject, project, undoStack]);
+  }, [onUpdateProject, profile.maxUndoSteps, project, undoStack]);
 
   const handleRedo = useCallback(() => {
     if (redoStack.length === 0) return;
     const next = redoStack[redoStack.length - 1];
     setRedoStack((r) => r.slice(0, -1));
-    setUndoStack((u) => [...u, project]);
+    setUndoStack((u) => [...u.slice(-(profile.maxUndoSteps - 1)), project]);
     onUpdateProject({ ...next, updatedAtMs: Date.now() });
-  }, [onUpdateProject, project, redoStack]);
+  }, [onUpdateProject, profile.maxUndoSteps, project, redoStack]);
 
-  // Playback loop supporting JKL shuttle speeds and Loop Region
+  // Playback loop supporting JKL shuttle speeds, Loop Region, and Eco FPS throttling
   useEffect(() => {
     if (!isPlaying) return;
-    let last = performance.now();
+    const minFrameMs = 1000 / profile.previewMaxFps;
+    let lastTick = performance.now();
+    let lastCommit = lastTick;
+    let pendingDt = 0;
     let raf = 0;
 
     const tick = (now: number) => {
-      const dt = ((now - last) / 1000) * playbackRate;
-      last = now;
-      setCurrentTime((prev) => {
-        let next = prev + dt;
-        const loopIn = project.loopIn ?? 0;
-        const loopOut = project.loopOut ?? project.settings.durationSec;
+      pendingDt += ((now - lastTick) / 1000) * playbackRate;
+      lastTick = now;
 
-        if (project.loopEnabled && loopOut > loopIn) {
-          if (next >= loopOut) next = loopIn;
-          if (next < loopIn) next = loopIn;
+      if (now - lastCommit >= minFrameMs) {
+        const dt = pendingDt;
+        pendingDt = 0;
+        lastCommit = now;
+        setCurrentTime((prev) => {
+          let next = prev + dt;
+          const loopIn = project.loopIn ?? 0;
+          const loopOut = project.loopOut ?? project.settings.durationSec;
+
+          if (project.loopEnabled && loopOut > loopIn) {
+            if (next >= loopOut) next = loopIn;
+            if (next < loopIn) next = loopIn;
+            return next;
+          }
+
+          if (next >= project.settings.durationSec) {
+            setIsPlaying(false);
+            setPlaybackRate(1);
+            return 0;
+          }
+          if (next < 0) {
+            setIsPlaying(false);
+            setPlaybackRate(1);
+            return 0;
+          }
           return next;
-        }
-
-        if (next >= project.settings.durationSec) {
-          setIsPlaying(false);
-          setPlaybackRate(1);
-          return 0;
-        }
-        if (next < 0) {
-          setIsPlaying(false);
-          setPlaybackRate(1);
-          return 0;
-        }
-        return next;
-      });
+        });
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [isPlaying, playbackRate, project.loopEnabled, project.loopIn, project.loopOut, project.settings.durationSec]);
+  }, [
+    isPlaying,
+    playbackRate,
+    profile.previewMaxFps,
+    project.loopEnabled,
+    project.loopIn,
+    project.loopOut,
+    project.settings.durationSec,
+  ]);
 
   const handleCopyClips = useCallback(() => {
     const selected = project.clips.filter((c) => selectedClipIds.has(c.id));
@@ -385,115 +406,155 @@ export function StudioWorkspace({
     [commitProjectChange, project],
   );
 
-  const handleFilesImport = async (files: FileList | File[], folder?: string) => {
-    setImportError(null);
-    const arr = Array.from(files);
-    if (arr.length === 0) return;
-    try {
-      const imported = await processImportedFiles(arr, { folder });
-      if (imported.length === 0) {
-        setImportError(
-          'Unsupported file type. Drop MP4, MKV, WebM, MP3, WAV, FLAC, PNG, or JPG files.',
+  const handleFilesImport = useCallback(
+    async (files: FileList | File[], folder?: string) => {
+      setImportError(null);
+      const arr = Array.from(files);
+      if (arr.length === 0) return;
+      try {
+        const imported = await processImportedFiles(arr, { folder });
+        if (imported.length === 0) {
+          setImportError(
+            'Unsupported file type. Drop MP4, MKV, WebM, MP3, WAV, FLAC, PNG, or JPG files.',
+          );
+          return;
+        }
+        appendMediaItems(imported);
+      } catch (err) {
+        setImportError(err instanceof Error ? err.message : 'Failed to import media.');
+      }
+    },
+    [appendMediaItems],
+  );
+
+  const handleGenerateProxy = useCallback(
+    async (item: MediaManifestItem) => {
+      if (item.kind !== 'video') return;
+      setImportError(null);
+      setProxyProgress((p) => ({ ...p, [item.id]: 1 }));
+
+      const markingGenerating: AmvProject = {
+        ...project,
+        mediaManifest: project.mediaManifest.map((m) =>
+          m.id === item.id ? { ...m, proxyStatus: 'generating' as const } : m,
+        ),
+      };
+      onUpdateProject(markingGenerating);
+
+      try {
+        const { proxySizeBytes } = await generateVideoProxy(
+          item,
+          (pct) => {
+            setProxyProgress((p) => ({ ...p, [item.id]: pct }));
+          },
+          { lowRam },
         );
+        commitProjectChange(
+          {
+            ...markingGenerating,
+            mediaManifest: markingGenerating.mediaManifest.map((m) =>
+              m.id === item.id ? { ...m, proxyStatus: 'ready' as const, proxySizeBytes } : m,
+            ),
+          },
+          false,
+        );
+      } catch (err) {
+        setImportError(err instanceof Error ? err.message : 'Proxy generation failed.');
+        commitProjectChange(
+          {
+            ...markingGenerating,
+            mediaManifest: markingGenerating.mediaManifest.map((m) =>
+              m.id === item.id ? { ...m, proxyStatus: 'failed' as const } : m,
+            ),
+          },
+          false,
+        );
+      } finally {
+        setProxyProgress((p) => {
+          const next = { ...p };
+          delete next[item.id];
+          return next;
+        });
+      }
+    },
+    [commitProjectChange, lowRam, onUpdateProject, project],
+  );
+
+  const addClipToTrack = useCallback(
+    (media: MediaManifestItem, targetTrackId?: string, atTime?: number) => {
+      const desiredType = media.kind === 'audio' ? 'audio' : 'video';
+      const track =
+        project.tracks.find((t) => t.id === targetTrackId && !t.locked) ||
+        project.tracks.find((t) => t.type === desiredType && !t.locked);
+
+      if (!track) {
+        setImportError(`No unlocked ${desiredType} track available.`);
         return;
       }
-      appendMediaItems(imported);
-    } catch (err) {
-      setImportError(err instanceof Error ? err.message : 'Failed to import media.');
-    }
-  };
 
-  const handleGenerateProxy = async (item: MediaManifestItem) => {
-    if (item.kind !== 'video') return;
-    setImportError(null);
-    setProxyProgress((p) => ({ ...p, [item.id]: 1 }));
+      const startTime =
+        atTime !== undefined
+          ? Math.max(0, Math.min(project.settings.durationSec - 0.5, atTime))
+          : currentTime;
 
-    const markingGenerating: AmvProject = {
-      ...project,
-      mediaManifest: project.mediaManifest.map((m) =>
-        m.id === item.id ? { ...m, proxyStatus: 'generating' as const } : m,
-      ),
-    };
-    onUpdateProject(markingGenerating);
-
-    try {
-      const { proxySizeBytes } = await generateVideoProxy(item, (pct) => {
-        setProxyProgress((p) => ({ ...p, [item.id]: pct }));
-      });
-      commitProjectChange(
-        {
-          ...markingGenerating,
-          mediaManifest: markingGenerating.mediaManifest.map((m) =>
-            m.id === item.id ? { ...m, proxyStatus: 'ready' as const, proxySizeBytes } : m,
-          ),
-        },
-        false,
+      const clipDuration = Math.min(
+        Math.max(1, media.durationSec || 5),
+        Math.max(1, project.settings.durationSec - startTime),
       );
-    } catch (err) {
-      setImportError(err instanceof Error ? err.message : 'Proxy generation failed.');
-      commitProjectChange(
-        {
-          ...markingGenerating,
-          mediaManifest: markingGenerating.mediaManifest.map((m) =>
-            m.id === item.id ? { ...m, proxyStatus: 'failed' as const } : m,
-          ),
-        },
-        false,
-      );
-    } finally {
-      setProxyProgress((p) => {
-        const next = { ...p };
-        delete next[item.id];
-        return next;
+
+      const newClip: Clip = {
+        id: generateId('clip'),
+        trackId: track.id,
+        mediaId: media.id,
+        name: media.name,
+        startTime: Number(startTime.toFixed(2)),
+        duration: Number(clipDuration.toFixed(2)),
+        inPoint: 0,
+        color:
+          track.color ||
+          (media.kind === 'audio'
+            ? '#0284C7'
+            : media.kind === 'image-sequence'
+              ? '#D97706'
+              : '#2563EB'),
+      };
+
+      commitProjectChange({
+        ...project,
+        clips: [...project.clips, newClip],
       });
-    }
-  };
+      setSelectedClipIds(new Set([newClip.id]));
+    },
+    [commitProjectChange, currentTime, project],
+  );
 
-  const addClipToTrack = (media: MediaManifestItem, targetTrackId?: string, atTime?: number) => {
-    const desiredType = media.kind === 'audio' ? 'audio' : 'video';
-    const track =
-      project.tracks.find((t) => t.id === targetTrackId && !t.locked) ||
-      project.tracks.find((t) => t.type === desiredType && !t.locked);
+  const handleJumpToMediaUsage = useCallback(
+    (mediaId: string) => {
+      const matching = project.clips.filter((c) => c.mediaId === mediaId);
+      if (matching.length === 0) return;
+      setSelectedClipIds(new Set(matching.map((c) => c.id)));
+      setCurrentTime(matching[0].startTime);
+    },
+    [project.clips],
+  );
 
-    if (!track) {
-      setImportError(`No unlocked ${desiredType} track available.`);
-      return;
-    }
-
-    const startTime =
-      atTime !== undefined
-        ? Math.max(0, Math.min(project.settings.durationSec - 0.5, atTime))
-        : currentTime;
-
-    const clipDuration = Math.min(
-      Math.max(1, media.durationSec || 5),
-      Math.max(1, project.settings.durationSec - startTime),
-    );
-
-    const newClip: Clip = {
-      id: generateId('clip'),
-      trackId: track.id,
-      mediaId: media.id,
-      name: media.name,
-      startTime: Number(startTime.toFixed(2)),
-      duration: Number(clipDuration.toFixed(2)),
-      inPoint: 0,
-      color: track.color || (media.kind === 'audio' ? '#0284C7' : media.kind === 'image-sequence' ? '#D97706' : '#2563EB'),
-    };
-
-    commitProjectChange({
-      ...project,
-      clips: [...project.clips, newClip],
-    });
-    setSelectedClipIds(new Set([newClip.id]));
-  };
-
-  const handleJumpToMediaUsage = (mediaId: string) => {
-    const matching = project.clips.filter((c) => c.mediaId === mediaId);
-    if (matching.length === 0) return;
-    setSelectedClipIds(new Set(matching.map((c) => c.id)));
-    setCurrentTime(matching[0].startTime);
-  };
+  const handleClearImportError = useCallback(() => setImportError(null), []);
+  const handleOpenSeqModal = useCallback(() => setShowSeqModal(true), []);
+  const handleOpenUrlModal = useCallback(() => setShowUrlModal(true), []);
+  const handleOpenRelinkModal = useCallback(() => setShowRelinkModal(true), []);
+  const handleAddMediaToTrack = useCallback((item: MediaManifestItem) => addClipToTrack(item), [addClipToTrack]);
+  const handleStartDragMedia = useCallback((id: string) => {
+    dragMediaIdRef.current = id;
+  }, []);
+  const handleUpdateManifest = useCallback(
+    (nextManifest: MediaManifestItem[], nextFolders?: string[]) =>
+      commitProjectChange({
+        ...project,
+        mediaManifest: nextManifest,
+        folders: nextFolders ?? project.folders,
+      }),
+    [commitProjectChange, project],
+  );
 
   const handleUpdateMediaItem = (updatedItem: MediaManifestItem) => {
     commitProjectChange({
@@ -626,6 +687,24 @@ export function StudioWorkspace({
             .koma
           </button>
 
+          <button
+            type="button"
+            onClick={toggleLowRam}
+            title={
+              lowRam
+                ? '4 GB RAM Eco Mode ON (24fps preview, lighter proxies & effects)'
+                : 'Enable 4 GB RAM Eco Mode'
+            }
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+              lowRam
+                ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+                : 'bg-zinc-100 dark:bg-[#0B0C0E] hover:bg-zinc-200 dark:hover:bg-white/5 border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-200'
+            }`}
+          >
+            <Cpu className="w-3.5 h-3.5" />
+            {lowRam ? 'Eco 4GB' : 'Std'}
+          </button>
+
           <ThemeToggleButton />
 
           <button
@@ -671,23 +750,16 @@ export function StudioWorkspace({
           folders={project.folders || []}
           proxyProgress={proxyProgress}
           importError={importError}
-          onClearError={() => setImportError(null)}
+          lowRam={lowRam}
+          onClearError={handleClearImportError}
           onImportFiles={handleFilesImport}
-          onOpenSeqModal={() => setShowSeqModal(true)}
-          onOpenUrlModal={() => setShowUrlModal(true)}
-          onOpenRelinkModal={() => setShowRelinkModal(true)}
+          onOpenSeqModal={handleOpenSeqModal}
+          onOpenUrlModal={handleOpenUrlModal}
+          onOpenRelinkModal={handleOpenRelinkModal}
           onGenerateProxy={handleGenerateProxy}
-          onAddClipToTrack={(item) => addClipToTrack(item)}
-          onStartDragMedia={(id) => {
-            dragMediaIdRef.current = id;
-          }}
-          onUpdateManifest={(nextManifest, nextFolders) =>
-            commitProjectChange({
-              ...project,
-              mediaManifest: nextManifest,
-              folders: nextFolders ?? project.folders,
-            })
-          }
+          onAddClipToTrack={handleAddMediaToTrack}
+          onStartDragMedia={handleStartDragMedia}
+          onUpdateManifest={handleUpdateManifest}
           onJumpToMediaUsage={handleJumpToMediaUsage}
         />
 
@@ -698,6 +770,7 @@ export function StudioWorkspace({
             isPlaying={isPlaying}
             playbackRate={playbackRate}
             useProxies={useProxies}
+            lowRam={lowRam}
             onTogglePlay={() => {
               setIsPlaying((p) => !p);
               setPlaybackRate(1);
@@ -939,9 +1012,11 @@ export function StudioWorkspace({
       />
 
       <ExportModal
+        key={showExportModal ? `export-${lowRam}` : 'export-closed'}
         isOpen={showExportModal}
         project={project}
         currentTime={currentTime}
+        lowRam={lowRam}
         onClose={() => setShowExportModal(false)}
       />
     </div>

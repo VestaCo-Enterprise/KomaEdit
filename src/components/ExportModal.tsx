@@ -15,12 +15,14 @@ import {
   exportAudioMixdownWav,
   renderProjectVideo,
 } from '../lib/exportEngine';
+import { getPerformanceProfile, getStoredLowRamPreference } from '../lib/performance';
 import type { AmvProject } from '../types/amv';
 
 interface ExportModalProps {
   isOpen: boolean;
   project: AmvProject;
   currentTime: number;
+  lowRam?: boolean;
   onClose: () => void;
 }
 
@@ -37,11 +39,19 @@ export function ExportModal({
   isOpen,
   project,
   currentTime,
+  lowRam,
   onClose,
 }: ExportModalProps) {
-  const [resPreset, setResPreset] = useState<'native' | '1080p' | '720p' | 'vertical'>('native');
-  const [fps, setFps] = useState<number>(project.settings.fps || 30);
-  const [bitrateMbps, setBitrateMbps] = useState<number>(8);
+  const effectiveLowRam = lowRam ?? getStoredLowRamPreference();
+  const perfProfile = getPerformanceProfile(effectiveLowRam);
+
+  const [resPreset, setResPreset] = useState<'native' | '1080p' | '720p' | 'vertical'>(() =>
+    effectiveLowRam ? '720p' : 'native',
+  );
+  const [fps, setFps] = useState<number>(() =>
+    effectiveLowRam ? Math.min(30, project.settings.fps || 30) : project.settings.fps || 30,
+  );
+  const [bitrateMbps, setBitrateMbps] = useState<number>(() => (effectiveLowRam ? 4 : 8));
   const [container, setContainer] = useState<'webm' | 'mp4'>('webm');
   const [rangeMode, setRangeMode] = useState<'full' | 'loop'>('full');
 
@@ -93,6 +103,7 @@ export function ExportModal({
           container,
           startTime,
           endTime,
+          maxVideoDecoders: perfProfile.maxVideoDecoders,
         },
         setProgress,
         controller.signal,
@@ -176,7 +187,14 @@ export function ExportModal({
 
           {/* Video Render Settings */}
           <div className="space-y-3">
-            <div className="text-xs font-semibold text-zinc-950 dark:text-white">Video Render Settings</div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-semibold text-zinc-950 dark:text-white">Video Render Settings</div>
+              {effectiveLowRam && (
+                <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-300">
+                  4GB Eco preset (max {perfProfile.maxVideoDecoders} decoders)
+                </span>
+              )}
+            </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div className="space-y-1">
                 <label className="block text-[10px] text-zinc-500 dark:text-zinc-400">Resolution</label>

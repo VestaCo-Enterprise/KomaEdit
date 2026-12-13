@@ -162,9 +162,8 @@ function StudioApp() {
       if (proj.id === activeProjectId) {
         setActiveVersions((prev) => [version, ...prev]);
       }
-      await refreshStorageStats();
     },
-    [activeProject, activeProjectId, refreshStorageStats, user],
+    [activeProject, activeProjectId, user],
   );
 
   const handleOpenProject = async (project: AmvProject) => {
@@ -235,10 +234,9 @@ function StudioApp() {
 
         setProjects((prev) => prev.map((p) => (p.id === savedProj.id ? savedProj : p)));
         setSaveStatus('saved');
-        await refreshStorageStats();
       }, delayMs);
     },
-    [createCheckpoint, refreshStorageStats, user],
+    [createCheckpoint, user],
   );
 
   const handleRestoreVersion = async (version: ProjectVersion) => {

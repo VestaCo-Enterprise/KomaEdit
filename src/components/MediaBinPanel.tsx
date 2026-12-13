@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckSquare,
@@ -32,6 +32,7 @@ interface MediaBinPanelProps {
   folders: string[];
   proxyProgress: Record<string, number>;
   importError: string | null;
+  lowRam?: boolean;
   onClearError: () => void;
   onImportFiles: (files: FileList | File[], folder?: string) => void;
   onOpenSeqModal: () => void;
@@ -46,12 +47,13 @@ interface MediaBinPanelProps {
 
 const DEFAULT_FOLDERS = ['Main Cuts', 'Audio / SFX', 'Overlays'];
 
-export function MediaBinPanel({
+export const MediaBinPanel = memo(function MediaBinPanel({
   mediaManifest,
   clips,
   folders,
   proxyProgress,
   importError,
+  lowRam = false,
   onClearError,
   onImportFiles,
   onOpenSeqModal,
@@ -255,6 +257,8 @@ export function MediaBinPanel({
     );
   };
 
+  const maxScrubCacheItems = lowRam ? 10 : 24;
+
   const handleThumbnailHover = async (item: MediaManifestItem, e: React.MouseEvent<HTMLDivElement>) => {
     if (item.kind !== 'video' && item.kind !== 'image-sequence') return;
     const rect = e.currentTarget.getBoundingClientRect();
@@ -264,7 +268,16 @@ export function MediaBinPanel({
     if (!frames) {
       const loaded = await getFilmstripData(item.id);
       frames = loaded || (item.thumbnailDataUrl ? [item.thumbnailDataUrl] : []);
-      setScrubCache((prev) => ({ ...prev, [item.id]: frames! }));
+      setScrubCache((prev) => {
+        const next: Record<string, string[]> = {};
+        const entries = Object.entries(prev).filter(([k]) => k !== item.id);
+        const keep = entries.slice(-Math.max(0, maxScrubCacheItems - 1));
+        for (const [k, v] of keep) {
+          next[k] = v;
+        }
+        next[item.id] = frames!;
+        return next;
+      });
     }
 
     const frameIdx = frames.length > 0 ? Math.floor(ratio * frames.length) : 0;
@@ -920,4 +933,4 @@ export function MediaBinPanel({
       )}
     </aside>
   );
-}
+});

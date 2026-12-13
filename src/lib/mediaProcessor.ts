@@ -60,7 +60,7 @@ async function extractVideoMetadataAndFilmstrip(blob: Blob): Promise<{
   return new Promise((resolve) => {
     const url = URL.createObjectURL(blob);
     const video = document.createElement('video');
-    video.preload = 'auto';
+    video.preload = 'metadata';
     video.muted = true;
     video.playsInline = true;
 
@@ -74,6 +74,13 @@ async function extractVideoMetadataAndFilmstrip(blob: Blob): Promise<{
     }) => {
       if (finished) return;
       finished = true;
+      try {
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+      } catch {
+        // ignore cleanup error
+      }
       URL.revokeObjectURL(url);
       resolve(res);
     };
@@ -176,12 +183,13 @@ async function extractImageMetadata(
 async function extractAudioMetadata(
   blob: Blob,
 ): Promise<{ durationSec: number; waveformPeaks: number[]; sampleRateInfo?: string }> {
+  let ctx: AudioContext | null = null;
   try {
     const arrayBuffer = await blob.arrayBuffer();
     const AudioCtx =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ctx = new AudioCtx();
+    ctx = new AudioCtx();
     const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
     const channelData = audioBuffer.getChannelData(0);
     const samples = 80;
@@ -201,7 +209,6 @@ async function extractAudioMetadata(
 
     const durationSec = audioBuffer.duration || 10;
     const sampleRateInfo = `${(audioBuffer.sampleRate / 1000).toFixed(1)} kHz · ${audioBuffer.numberOfChannels}ch`;
-    await ctx.close();
     return { durationSec, waveformPeaks: peaks, sampleRateInfo };
   } catch {
     return {
@@ -210,6 +217,10 @@ async function extractAudioMetadata(
         Number((0.25 + 0.55 * Math.abs(Math.sin(i * 0.45))).toFixed(3)),
       ),
     };
+  } finally {
+    if (ctx) {
+      await ctx.close().catch(() => {});
+    }
   }
 }
 
@@ -449,100 +460,120 @@ export async function importMediaFromUrl(url: string): Promise<MediaManifestItem
 export async function generateVideoProxy(
   item: MediaManifestItem,
   onProgress: (percent: number) => void,
+  options?: { lowRam?: boolean },
 ): Promise<{ proxySizeBytes: number }> {
   const origBlob = await getMediaBlob(item.id, 'orig');
   if (!origBlob) {
     throw new Error('Original media file not found in local storage. Relink it first.');
   }
 
+  const lowRam = Boolean(options?.lowRam);
+  const maxWidth = lowRam ? 426 : 640;
+  const captureFps = lowRam ? 15 : 24;
+  const bitrate = lowRam ? 280_000 : 450_000;
+
   const url = URL.createObjectURL(origBlob);
   const video = document.createElement('video');
   video.muted = true;
   video.playsInline = true;
+  video.preload = 'metadata';
   video.src = url;
 
-  await new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('Timed out loading video for proxy.')), 7000);
-    video.onloadedmetadata = () => {
-      clearTimeout(timer);
-      resolve();
-    };
-    video.onerror = () => {
-      clearTimeout(timer);
-      reject(new Error('Browser could not decode this video codec natively for proxy transcoding.'));
-    };
-  });
-
-  const srcW = video.videoWidth || 1280;
-  const srcH = video.videoHeight || 720;
-  const targetW = Math.min(640, srcW);
-  const targetH = Math.max(180, Math.round((targetW / srcW) * srcH));
-
-  const canvas = document.createElement('canvas');
-  canvas.width = targetW;
-  canvas.height = targetH;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
+  const cleanupVideo = () => {
+    try {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    } catch {
+      // ignore
+    }
     URL.revokeObjectURL(url);
-    throw new Error('Canvas 2D context unavailable.');
-  }
-
-  const duration = Math.min(video.duration || 5, 12);
-  const canRecord = typeof MediaRecorder !== 'undefined' && 'captureStream' in canvas;
-
-  if (!canRecord) {
-    URL.revokeObjectURL(url);
-    throw new Error('MediaRecorder is unavailable in this browser.');
-  }
-
-  const mimeCandidates = ['video/webm;codecs=vp8', 'video/webm'];
-  const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || 'video/webm';
-
-  const stream = canvas.captureStream(24);
-  const recorder = new MediaRecorder(stream, {
-    mimeType,
-    videoBitsPerSecond: 450_000,
-  });
-
-  const chunks: BlobPart[] = [];
-  recorder.ondataavailable = (e) => {
-    if (e.data && e.data.size > 0) chunks.push(e.data);
   };
 
-  const recordingFinished = new Promise<Blob>((resolve) => {
-    recorder.onstop = () => {
-      resolve(new Blob(chunks, { type: mimeType }));
-    };
-  });
-
-  video.currentTime = 0;
-  video.playbackRate = 2.0;
-  recorder.start(150);
-  await video.play();
-
-  await new Promise<void>((resolve) => {
-    let rafId = 0;
-    const drawFrame = () => {
-      if (video.ended || video.currentTime >= duration) {
-        onProgress(95);
-        cancelAnimationFrame(rafId);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Timed out loading video for proxy.')), 7000);
+      video.onloadedmetadata = () => {
+        clearTimeout(timer);
         resolve();
-        return;
-      }
-      ctx.drawImage(video, 0, 0, targetW, targetH);
-      const pct = Math.min(94, Math.round((video.currentTime / duration) * 94));
-      onProgress(pct);
-      rafId = requestAnimationFrame(drawFrame);
+      };
+      video.onerror = () => {
+        clearTimeout(timer);
+        reject(new Error('Browser could not decode this video codec natively for proxy transcoding.'));
+      };
+    });
+
+    const srcW = video.videoWidth || 1280;
+    const srcH = video.videoHeight || 720;
+    const targetW = Math.min(maxWidth, srcW);
+    const targetH = Math.max(160, Math.round((targetW / srcW) * srcH));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('Canvas 2D context unavailable.');
+    }
+
+    const duration = Math.min(video.duration || 5, 12);
+    const canRecord = typeof MediaRecorder !== 'undefined' && 'captureStream' in canvas;
+
+    if (!canRecord) {
+      throw new Error('MediaRecorder is unavailable in this browser.');
+    }
+
+    const mimeCandidates = ['video/webm;codecs=vp8', 'video/webm'];
+    const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+
+    const stream = canvas.captureStream(captureFps);
+    const recorder = new MediaRecorder(stream, {
+      mimeType,
+      videoBitsPerSecond: bitrate,
+    });
+
+    const chunks: BlobPart[] = [];
+    recorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) chunks.push(e.data);
     };
-    rafId = requestAnimationFrame(drawFrame);
-  });
 
-  video.pause();
-  recorder.stop();
-  const proxyBlob = await recordingFinished;
-  URL.revokeObjectURL(url);
+    const recordingFinished = new Promise<Blob>((resolve) => {
+      recorder.onstop = () => {
+        resolve(new Blob(chunks, { type: mimeType }));
+      };
+    });
 
-  await saveMediaBlob(item.id, 'proxy', proxyBlob, mimeType);
-  onProgress(100);
-  return { proxySizeBytes: proxyBlob.size };
+    video.currentTime = 0;
+    video.playbackRate = 2.0;
+    recorder.start(200);
+    await video.play();
+
+    await new Promise<void>((resolve) => {
+      let rafId = 0;
+      const drawFrame = () => {
+        if (video.ended || video.currentTime >= duration) {
+          onProgress(95);
+          cancelAnimationFrame(rafId);
+          resolve();
+          return;
+        }
+        ctx.drawImage(video, 0, 0, targetW, targetH);
+        const pct = Math.min(94, Math.round((video.currentTime / duration) * 94));
+        onProgress(pct);
+        rafId = requestAnimationFrame(drawFrame);
+      };
+      rafId = requestAnimationFrame(drawFrame);
+    });
+
+    video.pause();
+    recorder.stop();
+    const proxyBlob = await recordingFinished;
+    stream.getTracks().forEach((t) => t.stop());
+
+    await saveMediaBlob(item.id, 'proxy', proxyBlob, mimeType);
+    onProgress(100);
+    return { proxySizeBytes: proxyBlob.size };
+  } finally {
+    cleanupVideo();
+  }
 }

@@ -1,12 +1,12 @@
 {
-  "projectId": "careful-rain-0mvz5",
-  "appId": "1:635858723289:web:7608712fa25ecfeb4d79c8",
-  "apiKey": "AIzaSyA6Zdxh_3TGdVxEz0gryxXhLL2TwExbOIc",
-  "authDomain": "careful-rain-0mvz5.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-e3b42c49-ba75-407e-b20e-9c90795af970",
-  "storageBucket": "careful-rain-0mvz5.firebasestorage.app",
-  "messagingSenderId": "635858723289",
+  "projectId": "gen-lang-client-0507083305",
+  "appId": "1:205904985535:web:a4f94459e0fe1094aef50a",
+  "apiKey": "AIzaSyCZHuG81LMRlv2mFJxVU6Q3ExnnsODAia0",
+  "authDomain": "gen-lang-client-0507083305.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-komaedit-1a3d2d7e-cc1d-4dfd-9594-b35ff19cd450",
+  "storageBucket": "gen-lang-client-0507083305.firebasestorage.app",
+  "messagingSenderId": "205904985535",
   "measurementId": "",
-  "oAuthClientId": "635858723289-od895sqiebkuhmlstjipa5eet0vr5v0s.apps.googleusercontent.com",
+  "oAuthClientId": "205904985535-ps62bl095nbeavv1tb8pbmu0mjfomi95.apps.googleusercontent.com",
   "recaptchaSiteKey": ""
 }
